@@ -25,11 +25,14 @@ import FlashOnIcon from "@mui/icons-material/FlashOn";
 import SecurityIcon from "@mui/icons-material/Security";
 import { motion, AnimatePresence } from "framer-motion";
 import { SectionTitle } from "../../components/SectionTitle";
-import { COLORS } from "../../styles";
+import { COLORS, LIGHT_COLORS } from "../../styles";
+import { useHomeTheme } from "./HomeThemeContext";
 
 export const Preview: React.FC = () => {
   const [deviceTab, setDeviceTab] = useState<number>(0);
   const [activeChannel, setActiveChannel] = useState<string>("General Team");
+  const { isLight } = useHomeTheme();
+  const palette = isLight ? LIGHT_COLORS : COLORS;
   const getContainerWidth = () => {
     switch (deviceTab) {
       case 1:
@@ -44,14 +47,21 @@ export const Preview: React.FC = () => {
   return (
     <Box
       id="preview"
-      sx={{ py: { xs: 8, md: 14 }, position: "relative", zIndex: 1 }}
+      sx={{
+        minHeight: { md: "100vh" },
+        display: "flex",
+        alignItems: "center",
+        py: { xs: 6, md: 6 },
+        position: "relative",
+        zIndex: 1,
+      }}
     >
       <Container maxWidth="lg">
         <SectionTitle
           badge="INTERFACE PREVIEW"
           title="Beautiful across"
           gradientWord="every device"
-          subtitle="Immerse yourself in an ultra-clean layout crafted for clarity and effortless navigation."
+          subtitle="Clean layout crafted for clarity on desktop, tablet, and mobile."
         />
 
         {/* Device Switcher Tabs */}
@@ -59,15 +69,19 @@ export const Preview: React.FC = () => {
           sx={{
             display: "flex",
             justifyContent: "center",
-            mb: 6,
+            mb: 3.5,
           }}
         >
           <Box
             sx={{
               p: 0.8,
               borderRadius: "50px",
-              backgroundColor: "rgba(255, 255, 255, 0.04)",
-              border: "1px solid rgba(255, 255, 255, 0.08)",
+              backgroundColor: isLight
+                ? "rgba(255, 255, 255, 0.8)"
+                : "rgba(255, 255, 255, 0.04)",
+              border: isLight
+                ? "1px solid rgba(15, 23, 42, 0.09)"
+                : "1px solid rgba(255, 255, 255, 0.08)",
               backdropFilter: "blur(12px)",
             }}
           >
@@ -79,7 +93,9 @@ export const Preview: React.FC = () => {
                 "& .MuiTabs-indicator": {
                   height: "100%",
                   borderRadius: "50px",
-                  backgroundColor: "rgba(124, 77, 255, 0.25)",
+                  backgroundColor: isLight
+                    ? "rgba(109, 40, 217, 0.12)"
+                    : "rgba(124, 77, 255, 0.25)",
                   border: "1px solid #7C4DFF",
                   zIndex: 0,
                 },
@@ -90,8 +106,12 @@ export const Preview: React.FC = () => {
                 iconPosition="start"
                 label="Desktop"
                 sx={{
-                  color: "rgba(255,255,255,0.6)",
-                  "&.Mui-selected": { color: "#FFF" },
+                  color: isLight
+                    ? LIGHT_COLORS.textSecondary
+                    : "rgba(255,255,255,0.6)",
+                  "&.Mui-selected": {
+                    color: isLight ? LIGHT_COLORS.primary : "#FFF",
+                  },
                   minHeight: 40,
                   px: 3,
                   fontWeight: 600,
@@ -104,8 +124,12 @@ export const Preview: React.FC = () => {
                 iconPosition="start"
                 label="Mobile"
                 sx={{
-                  color: "rgba(255,255,255,0.6)",
-                  "&.Mui-selected": { color: "#FFF" },
+                  color: isLight
+                    ? LIGHT_COLORS.textSecondary
+                    : "rgba(255,255,255,0.6)",
+                  "&.Mui-selected": {
+                    color: isLight ? LIGHT_COLORS.primary : "#FFF",
+                  },
                   minHeight: 40,
                   px: 3,
                   fontWeight: 600,
@@ -118,8 +142,12 @@ export const Preview: React.FC = () => {
                 iconPosition="start"
                 label="Tablet"
                 sx={{
-                  color: "rgba(255,255,255,0.6)",
-                  "&.Mui-selected": { color: "#FFF" },
+                  color: isLight
+                    ? LIGHT_COLORS.textSecondary
+                    : "rgba(255,255,255,0.6)",
+                  "&.Mui-selected": {
+                    color: isLight ? LIGHT_COLORS.primary : "#FFF",
+                  },
                   minHeight: 40,
                   px: 3,
                   fontWeight: 600,
@@ -157,23 +185,29 @@ export const Preview: React.FC = () => {
               zIndex: 3,
               p: 2,
               borderRadius: "16px",
-              background: "rgba(15, 23, 42, 0.85)",
-              border: "1px solid rgba(0, 229, 255, 0.3)",
+              background: isLight
+                ? "rgba(255, 255, 255, 0.92)"
+                : "rgba(15, 23, 42, 0.85)",
+              border: isLight
+                ? "1px solid rgba(2, 132, 199, 0.28)"
+                : "1px solid rgba(0, 229, 255, 0.3)",
               backdropFilter: "blur(16px)",
-              boxShadow: "0 15px 35px rgba(0,229,255,0.15)",
+              boxShadow: isLight
+                ? "0 15px 35px rgba(15, 23, 42, 0.1)"
+                : "0 15px 35px rgba(0,229,255,0.15)",
             }}
           >
-            <FlashOnIcon sx={{ color: "#00E5FF" }} />
+            <FlashOnIcon sx={{ color: palette.secondary }} />
             <Box>
               <Typography
                 variant="caption"
-                sx={{ color: "#FFF", fontWeight: 700, display: "block" }}
+                sx={{ color: palette.textPrimary, fontWeight: 700, display: "block" }}
               >
                 Ultra Low Latency
               </Typography>
               <Typography
                 variant="caption"
-                sx={{ color: "rgba(255,255,255,0.5)" }}
+                sx={{ color: palette.textSecondary }}
               >
                 &lt;10ms Message Sync
               </Typography>
@@ -197,23 +231,29 @@ export const Preview: React.FC = () => {
               zIndex: 3,
               p: 2,
               borderRadius: "16px",
-              background: "rgba(15, 23, 42, 0.85)",
-              border: "1px solid rgba(255, 64, 129, 0.3)",
+              background: isLight
+                ? "rgba(255, 255, 255, 0.92)"
+                : "rgba(15, 23, 42, 0.85)",
+              border: isLight
+                ? "1px solid rgba(219, 39, 119, 0.28)"
+                : "1px solid rgba(255, 64, 129, 0.3)",
               backdropFilter: "blur(16px)",
-              boxShadow: "0 15px 35px rgba(255,64,129,0.15)",
+              boxShadow: isLight
+                ? "0 15px 35px rgba(15, 23, 42, 0.1)"
+                : "0 15px 35px rgba(255,64,129,0.15)",
             }}
           >
-            <SecurityIcon sx={{ color: "#FF4081" }} />
+            <SecurityIcon sx={{ color: palette.accent }} />
             <Box>
               <Typography
                 variant="caption"
-                sx={{ color: "#FFF", fontWeight: 700, display: "block" }}
+                sx={{ color: palette.textPrimary, fontWeight: 700, display: "block" }}
               >
                 End-to-End Encrypted
               </Typography>
               <Typography
                 variant="caption"
-                sx={{ color: "rgba(255,255,255,0.5)" }}
+                sx={{ color: palette.textSecondary }}
               >
                 256-bit AES Protection
               </Typography>
@@ -236,11 +276,15 @@ export const Preview: React.FC = () => {
                 borderRadius: "24px",
                 overflow: "hidden",
                 backdropFilter: "blur(20px)",
-                background:
-                  "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(124,77,255,0.05) 100%)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
-                boxShadow:
-                  "0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(124, 77, 255, 0.15)",
+                background: isLight
+                  ? "linear-gradient(135deg, rgba(255,255,255,0.94) 0%, rgba(241,245,255,0.92) 100%)"
+                  : "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(124,77,255,0.05) 100%)",
+                border: isLight
+                  ? "1px solid rgba(15, 23, 42, 0.09)"
+                  : "1px solid rgba(255, 255, 255, 0.12)",
+                boxShadow: isLight
+                  ? "0 30px 80px rgba(15, 23, 42, 0.14), 0 0 40px rgba(124, 77, 255, 0.08)"
+                  : "0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(124, 77, 255, 0.15)",
                 transition: "box-shadow 0.5s ease",
               }}
             >
@@ -252,7 +296,9 @@ export const Preview: React.FC = () => {
                   justifyContent: "space-between",
                   px: 2,
                   py: 1,
-                  borderBottom: "1px solid rgba(255,255,255,0.05)",
+                  borderBottom: isLight
+                    ? "1px solid rgba(15, 23, 42, 0.06)"
+                    : "1px solid rgba(255,255,255,0.05)",
                 }}
               >
                 <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
@@ -263,7 +309,9 @@ export const Preview: React.FC = () => {
                 <Typography
                   variant="caption"
                   sx={{
-                    color: "rgba(255,255,255,0.4)",
+                    color: isLight
+                      ? LIGHT_COLORS.textSecondary
+                      : "rgba(255,255,255,0.4)",
                     fontWeight: 600,
                     letterSpacing: 0.5,
                   }}
@@ -288,12 +336,16 @@ export const Preview: React.FC = () => {
               <Box
                 sx={{
                   display: "flex",
-                  height: deviceTab === 1 ? "520px" : "480px",
+                  height: deviceTab === 1 ? "420px" : "390px",
                   borderRadius: "16px",
-                  backgroundColor: "rgba(10, 15, 30, 0.9)",
+                  backgroundColor: isLight
+                    ? "#F8FAFF"
+                    : "rgba(10, 15, 30, 0.9)",
                   overflow: "hidden",
                   mt: 1,
-                  border: "1px solid rgba(255, 255, 255, 0.05)",
+                  border: isLight
+                    ? "1px solid rgba(15, 23, 42, 0.07)"
+                    : "1px solid rgba(255, 255, 255, 0.05)",
                 }}
               >
                 {/* Sidebar (Hidden on mobile tab) */}
@@ -308,12 +360,16 @@ export const Preview: React.FC = () => {
                       }}
                       exit={{ width: 0, opacity: 0 }}
                       sx={{
-                        borderRight: "1px solid rgba(255, 255, 255, 0.08)",
+                        borderRight: isLight
+                          ? "1px solid rgba(15, 23, 42, 0.08)"
+                          : "1px solid rgba(255, 255, 255, 0.08)",
                         p: 2,
                         display: "flex",
                         flexDirection: "column",
                         gap: 2,
-                        backgroundColor: "rgba(15, 23, 42, 0.6)",
+                        backgroundColor: isLight
+                          ? "#FFFFFF"
+                          : "rgba(15, 23, 42, 0.6)",
                       }}
                     >
                       {/* Search Bar */}
@@ -325,16 +381,19 @@ export const Preview: React.FC = () => {
                           px: 1.5,
                           py: 1,
                           borderRadius: "10px",
-                          backgroundColor: "rgba(255, 255, 255, 0.04)",
-                          border: "1px solid rgba(255, 255, 255, 0.06)",
-                          color:
-                            COLORS.textSecondary || "rgba(255, 255, 255, 0.5)",
+                          backgroundColor: isLight
+                            ? "rgba(15, 23, 42, 0.045)"
+                            : "rgba(255, 255, 255, 0.04)",
+                          border: isLight
+                            ? "1px solid rgba(15, 23, 42, 0.08)"
+                            : "1px solid rgba(255, 255, 255, 0.06)",
+                          color: palette.textSecondary,
                         }}
                       >
                         <SearchIcon sx={{ fontSize: 18 }} />
                         <Typography
                           variant="caption"
-                          sx={{ color: "rgba(255,255,255,0.4)" }}
+                          sx={{ color: palette.textSecondary }}
                         >
                           Search...
                         </Typography>
@@ -351,7 +410,9 @@ export const Preview: React.FC = () => {
                         <Typography
                           variant="caption"
                           sx={{
-                            color: "rgba(255, 255, 255, 0.3)",
+                            color: isLight
+                              ? "rgba(15, 23, 42, 0.45)"
+                              : "rgba(255, 255, 255, 0.3)",
                             fontWeight: 700,
                             px: 1,
                             mb: 0.5,
@@ -376,7 +437,9 @@ export const Preview: React.FC = () => {
                                 p: 1.2,
                                 borderRadius: "10px",
                                 backgroundColor: isActive
-                                  ? "rgba(124, 77, 255, 0.2)"
+                                  ? isLight
+                                    ? "rgba(109, 40, 217, 0.12)"
+                                    : "rgba(124, 77, 255, 0.2)"
                                   : "transparent",
                                 border: isActive
                                   ? "1px solid rgba(124, 77, 255, 0.4)"
@@ -387,7 +450,9 @@ export const Preview: React.FC = () => {
                                 cursor: "pointer",
                                 transition: "all 0.2s ease",
                                 "&:hover": {
-                                  backgroundColor: "rgba(255, 255, 255, 0.05)",
+                                  backgroundColor: isLight
+                                    ? "rgba(15, 23, 42, 0.04)"
+                                    : "rgba(255, 255, 255, 0.05)",
                                 },
                               }}
                             >
@@ -396,8 +461,12 @@ export const Preview: React.FC = () => {
                                 sx={{
                                   fontWeight: isActive ? 700 : 500,
                                   color: isActive
-                                    ? "#FFF"
-                                    : "rgba(255, 255, 255, 0.6)",
+                                    ? isLight
+                                      ? LIGHT_COLORS.primary
+                                      : "#FFF"
+                                    : isLight
+                                      ? LIGHT_COLORS.textSecondary
+                                      : "rgba(255, 255, 255, 0.6)",
                                   fontSize: "0.82rem",
                                   whiteSpace: "nowrap",
                                   overflow: "hidden",
@@ -436,17 +505,21 @@ export const Preview: React.FC = () => {
                     sx={{
                       px: 3,
                       py: 1.5,
-                      borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                      borderBottom: isLight
+                        ? "1px solid rgba(15, 23, 42, 0.08)"
+                        : "1px solid rgba(255, 255, 255, 0.08)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      backgroundColor: "rgba(15, 23, 42, 0.4)",
+                      backgroundColor: isLight
+                        ? "#FFFFFF"
+                        : "rgba(15, 23, 42, 0.4)",
                     }}
                   >
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                       <Typography
                         variant="subtitle2"
-                        sx={{ fontWeight: 700, color: "#FFF" }}
+                        sx={{ fontWeight: 700, color: palette.textPrimary }}
                       >
                         # {activeChannel}
                       </Typography>
@@ -457,7 +530,7 @@ export const Preview: React.FC = () => {
                       sx={{
                         display: "flex",
                         gap: 1,
-                        color: "rgba(255, 255, 255, 0.6)",
+                        color: palette.textSecondary,
                       }}
                     >
                       <IconButton size="small" sx={{ color: "inherit" }}>
@@ -493,7 +566,7 @@ export const Preview: React.FC = () => {
                         <Typography
                           variant="caption"
                           sx={{
-                            color: "rgba(255,255,255,0.5)",
+                            color: palette.textSecondary,
                             fontWeight: 600,
                             ml: 0.5,
                           }}
@@ -505,15 +578,21 @@ export const Preview: React.FC = () => {
                           sx={{
                             p: 1.8,
                             borderRadius: "4px 16px 16px 16px",
-                            backgroundColor: "rgba(255, 255, 255, 0.06)",
-                            border: "1px solid rgba(255, 255, 255, 0.08)",
+                            backgroundColor: isLight
+                              ? "#FFFFFF"
+                              : "rgba(255, 255, 255, 0.06)",
+                            border: isLight
+                              ? "1px solid rgba(15, 23, 42, 0.08)"
+                              : "1px solid rgba(255, 255, 255, 0.08)",
                             mt: 0.5,
                           }}
                         >
                           <Typography
                             variant="body2"
                             sx={{
-                              color: "rgba(255, 255, 255, 0.9)",
+                              color: isLight
+                                ? LIGHT_COLORS.textPrimary
+                                : "rgba(255, 255, 255, 0.9)",
                               lineHeight: 1.5,
                             }}
                           >
@@ -537,7 +616,7 @@ export const Preview: React.FC = () => {
                         <Typography
                           variant="caption"
                           sx={{
-                            color: "rgba(255,255,255,0.5)",
+                            color: palette.textSecondary,
                             fontWeight: 600,
                             mr: 0.5,
                           }}
@@ -574,15 +653,21 @@ export const Preview: React.FC = () => {
                   <Box
                     sx={{
                       p: 2,
-                      borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                      borderTop: isLight
+                        ? "1px solid rgba(15, 23, 42, 0.08)"
+                        : "1px solid rgba(255, 255, 255, 0.08)",
                     }}
                   >
                     <Box
                       sx={{
                         display: "flex",
                         alignItems: "center",
-                        backgroundColor: "rgba(255, 255, 255, 0.04)",
-                        border: "1px solid rgba(255, 255, 255, 0.08)",
+                        backgroundColor: isLight
+                          ? "#FFFFFF"
+                          : "rgba(255, 255, 255, 0.04)",
+                        border: isLight
+                          ? "1px solid rgba(15, 23, 42, 0.09)"
+                          : "1px solid rgba(255, 255, 255, 0.08)",
                         borderRadius: "14px",
                         px: 2,
                         py: 0.8,
@@ -591,19 +676,19 @@ export const Preview: React.FC = () => {
                     >
                       <IconButton
                         size="small"
-                        sx={{ color: "rgba(255,255,255,0.4)" }}
+                        sx={{ color: palette.textSecondary }}
                       >
                         <AttachFileIcon fontSize="small" />
                       </IconButton>
                       <Typography
                         variant="body2"
-                        sx={{ color: "rgba(255, 255, 255, 0.3)", flex: 1 }}
+                        sx={{ color: palette.textSecondary, flex: 1 }}
                       >
                         Write a message in #{activeChannel}...
                       </Typography>
                       <IconButton
                         size="small"
-                        sx={{ color: "rgba(255,255,255,0.4)" }}
+                        sx={{ color: palette.textSecondary }}
                       >
                         <SentimentSatisfiedAltIcon fontSize="small" />
                       </IconButton>

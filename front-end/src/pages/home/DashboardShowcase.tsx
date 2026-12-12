@@ -33,15 +33,12 @@ import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import DoneAllRoundedIcon from "@mui/icons-material/DoneAllRounded";
 import PushPinRoundedIcon from "@mui/icons-material/PushPinRounded";
 import PersonAddAltRoundedIcon from "@mui/icons-material/PersonAddAltRounded";
-import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 import WallpaperRoundedIcon from "@mui/icons-material/WallpaperRounded";
-import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
-import LockRoundedIcon from "@mui/icons-material/LockRounded";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import { SectionTitle } from "../../components/SectionTitle";
-import { COLORS, GRADIENTS } from "../../styles";
+import { COLORS, LIGHT_COLORS, GRADIENTS } from "../../styles";
 import { useNavigate } from "react-router-dom";
 import { tokenKey } from "../../constants/common";
+import { useHomeTheme } from "./HomeThemeContext";
 
 /** Mirrors `components/navigation/LeftNavigation.tsx` tab configuration. */
 const NAV_ITEMS = [
@@ -103,71 +100,8 @@ const CONVERSATIONS: ConversationRow[] = [
   },
 ];
 
-/** Dashboard capabilities surfaced as proof-point tiles beneath the mockup. */
-const CAPABILITIES = [
-  {
-    id: "initiate",
-    title: "Start conversations fast",
-    description:
-      "New chat, new group, invite by email or share a QR code — four entry points wired to the real API.",
-    icon: <AddRoundedIcon />,
-    gradient: GRADIENTS.brand,
-  },
-  {
-    id: "realtime",
-    title: "Live socket delivery",
-    description:
-      "Typing indicators, read receipts, reactions, replies, forwards and disappearing messages out of the box.",
-    icon: <BoltRoundedIcon />,
-    gradient: GRADIENTS.cyan,
-  },
-  {
-    id: "calls",
-    title: "Audio, video & history",
-    description:
-      "Incoming, outgoing and missed calls with persisted call logs you can review at any time.",
-    icon: <VideocamRoundedIcon />,
-    gradient: GRADIENTS.pink,
-  },
-  {
-    id: "customise",
-    title: "Make it yours",
-    description:
-      "Light or dark mode, chat wallpapers, font scaling, compact lists and per-chat preferences.",
-    icon: <WallpaperRoundedIcon />,
-    gradient: GRADIENTS.emerald,
-  },
-  {
-    id: "teams",
-    title: "Groups with roles",
-    description:
-      "Admins and members, invitations, group avatars and shared media — managed from one panel.",
-    icon: <GroupsRoundedIcon />,
-    gradient: GRADIENTS.indigo,
-  },
-  {
-    id: "secure",
-    title: "Secure by default",
-    description:
-      "JWT authentication, account confirmation, password reset and blocked-user controls.",
-    icon: <LockRoundedIcon />,
-    gradient: GRADIENTS.amber,
-  },
-];
-
-const QUICK_ACTIONS = [
-  { label: "New Chat", icon: <AddRoundedIcon sx={{ fontSize: 16 }} /> },
-  { label: "New Group", icon: <GroupsRoundedIcon sx={{ fontSize: 16 }} /> },
-  { label: "Invite Friend", icon: <PersonAddAltRoundedIcon sx={{ fontSize: 16 }} /> },
-  { label: "QR Code", icon: <QrCode2RoundedIcon sx={{ fontSize: 16 }} /> },
-  { label: "Wallpaper", icon: <WallpaperRoundedIcon sx={{ fontSize: 16 }} /> },
-  { label: "Dark Mode", icon: <DarkModeRoundedIcon sx={{ fontSize: 16 }} /> },
-];
-
 /**
- * Interactive, pixel-faithful preview of the real Chatty dashboard.
- * Each region maps 1:1 to LeftNavigation, ChatsSidebar and ActiveChatView
- * so visitors can see exactly what the product ships.
+ * Interactive preview of the Chatty dashboard.
  */
 export const DashboardShowcase: React.FC = () => {
   const navigate = useNavigate();
@@ -175,45 +109,30 @@ export const DashboardShowcase: React.FC = () => {
   const [activeTab, setActiveTab] = useState("chats");
   const [activeConv, setActiveConv] = useState("sarah");
   const [activeFilter, setActiveFilter] = useState("all");
+  const { isLight } = useHomeTheme();
+  const palette = isLight ? LIGHT_COLORS : COLORS;
 
   const active = CONVERSATIONS.find((c) => c.id === activeConv) || CONVERSATIONS[0];
 
   return (
     <Box
       id="dashboard"
-      sx={{ py: { xs: 8, md: 14 }, position: "relative", zIndex: 1 }}
+      sx={{
+        minHeight: { md: "100vh" },
+        display: "flex",
+        alignItems: "center",
+        py: { xs: 6, md: 6 },
+        position: "relative",
+        zIndex: 1,
+      }}
     >
       <Container maxWidth="lg">
         <SectionTitle
           badge="DASHBOARD TOUR"
           title="One dashboard for"
           gradientWord="everything"
-          subtitle="Chats, contacts, groups, status, calls, mentions and settings — every panel below ships in the live app."
+          subtitle="Chats, contacts, groups, calls, and settings in one unified view."
         />
-
-        {/* ── Quick action chips (mirror the real modals) ── */}
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ flexWrap: "wrap", justifyContent: "center", gap: 1, mb: 5 }}
-        >
-          {QUICK_ACTIONS.map((action) => (
-            <Chip
-              key={action.label}
-              icon={action.icon}
-              label={action.label}
-              size="small"
-              sx={{
-                color: "#E2E8F0",
-                backgroundColor: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                fontWeight: 600,
-                fontSize: "0.78rem",
-                "& .MuiChip-icon": { color: COLORS.secondary },
-              }}
-            />
-          ))}
-        </Stack>
 
         {/* ── Dashboard window mockup ── */}
         <motion.div
@@ -227,11 +146,15 @@ export const DashboardShowcase: React.FC = () => {
             sx={{
               borderRadius: "18px",
               overflow: "hidden",
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              background:
-                "linear-gradient(160deg, rgba(23, 30, 51, 0.96) 0%, rgba(11, 18, 36, 0.98) 100%)",
-              boxShadow:
-                "0 30px 80px rgba(2, 6, 23, 0.7), 0 0 0 1px rgba(124, 77, 255, 0.16)",
+              border: isLight
+                ? "1px solid rgba(15, 23, 42, 0.09)"
+                : "1px solid rgba(255, 255, 255, 0.1)",
+              background: isLight
+                ? "linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 255, 0.98) 100%)"
+                : "linear-gradient(160deg, rgba(23, 30, 51, 0.96) 0%, rgba(11, 18, 36, 0.98) 100%)",
+              boxShadow: isLight
+                ? "0 30px 80px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(124, 77, 255, 0.08)"
+                : "0 30px 80px rgba(2, 6, 23, 0.7), 0 0 0 1px rgba(124, 77, 255, 0.16)",
             }}
           >
             {/* Window chrome */}
@@ -242,8 +165,12 @@ export const DashboardShowcase: React.FC = () => {
                 gap: 1,
                 px: 2,
                 py: 1.2,
-                borderBottom: "1px solid rgba(255, 255, 255, 0.07)",
-                background: "rgba(255, 255, 255, 0.02)",
+                borderBottom: isLight
+                  ? "1px solid rgba(15, 23, 42, 0.07)"
+                  : "1px solid rgba(255, 255, 255, 0.07)",
+                background: isLight
+                  ? "rgba(15, 23, 42, 0.025)"
+                  : "rgba(255, 255, 255, 0.02)",
               }}
             >
               {["#FF5F57", "#FEBC2E", "#28C840"].map((dot) => (
@@ -263,19 +190,21 @@ export const DashboardShowcase: React.FC = () => {
                   mx: 2,
                   height: 24,
                   borderRadius: "8px",
-                  backgroundColor: "rgba(255, 255, 255, 0.04)",
+                  backgroundColor: isLight
+                    ? "rgba(15, 23, 42, 0.05)"
+                    : "rgba(255, 255, 255, 0.04)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
+                <Typography variant="caption" sx={{ color: palette.textSecondary }}>
                   chatty.app/chat
                 </Typography>
               </Box>
             </Box>
 
-            <Box sx={{ display: "flex", minHeight: { xs: 420, md: 520 } }}>
+            <Box sx={{ display: "flex", minHeight: { xs: 360, md: 420 } }}>
               {/* ── Nav rail (LeftNavigation) ── */}
               <Box
                 sx={{
@@ -287,8 +216,12 @@ export const DashboardShowcase: React.FC = () => {
                   flexShrink: 0,
                   py: 2,
                   px: 1,
-                  borderRight: "1px solid rgba(255, 255, 255, 0.07)",
-                  backgroundColor: "rgba(255, 255, 255, 0.02)",
+                  borderRight: isLight
+                    ? "1px solid rgba(15, 23, 42, 0.07)"
+                    : "1px solid rgba(255, 255, 255, 0.07)",
+                  backgroundColor: isLight
+                    ? "rgba(248, 250, 252, 0.9)"
+                    : "rgba(255, 255, 255, 0.02)",
                 }}
               >
                 <Box
@@ -319,8 +252,14 @@ export const DashboardShowcase: React.FC = () => {
                           height: 40,
                           position: "relative",
                           borderRadius: "12px",
-                          color: isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.45)",
-                          "&:hover": { color: "#FFFFFF" },
+                          color: isActive
+                            ? "#FFFFFF"
+                            : isLight
+                              ? "rgba(15, 23, 42, 0.5)"
+                              : "rgba(255, 255, 255, 0.45)",
+                          "&:hover": {
+                            color: isActive ? "#FFFFFF" : palette.textPrimary,
+                          },
                         }}
                       >
                         {isActive && (
@@ -364,9 +303,13 @@ export const DashboardShowcase: React.FC = () => {
                   flexDirection: "column",
                   borderRight: {
                     xs: "none",
-                    sm: "1px solid rgba(255, 255, 255, 0.07)",
+                    sm: isLight
+                      ? "1px solid rgba(15, 23, 42, 0.07)"
+                      : "1px solid rgba(255, 255, 255, 0.07)",
                   },
-                  backgroundColor: "rgba(255, 255, 255, 0.015)",
+                  backgroundColor: isLight
+                    ? "rgba(255, 255, 255, 0.85)"
+                    : "rgba(255, 255, 255, 0.015)",
                 }}
               >
                 <Box sx={{ px: 2, pt: 2, pb: 1.5 }}>
@@ -380,15 +323,15 @@ export const DashboardShowcase: React.FC = () => {
                   >
                     <Typography
                       variant="subtitle2"
-                      sx={{ fontWeight: 700, color: "#FFFFFF" }}
+                      sx={{ fontWeight: 700, color: palette.textPrimary }}
                     >
                       Chats
                     </Typography>
                     <Box sx={{ display: "flex", gap: 0.5 }}>
-                      <IconButton size="small" sx={{ color: COLORS.textSecondary }}>
+                      <IconButton size="small" sx={{ color: palette.textSecondary }}>
                         <AddRoundedIcon sx={{ fontSize: 18 }} />
                       </IconButton>
-                      <IconButton size="small" sx={{ color: COLORS.textSecondary }}>
+                      <IconButton size="small" sx={{ color: palette.textSecondary }}>
                         <MoreVertRoundedIcon sx={{ fontSize: 18 }} />
                       </IconButton>
                     </Box>
@@ -403,15 +346,19 @@ export const DashboardShowcase: React.FC = () => {
                       px: 1.5,
                       py: 0.8,
                       borderRadius: "10px",
-                      backgroundColor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.07)",
+                      backgroundColor: isLight
+                        ? "rgba(15, 23, 42, 0.045)"
+                        : "rgba(255, 255, 255, 0.05)",
+                      border: isLight
+                        ? "1px solid rgba(15, 23, 42, 0.08)"
+                        : "1px solid rgba(255, 255, 255, 0.07)",
                       mb: 1.5,
                     }}
                   >
                     <SearchRoundedIcon
-                      sx={{ fontSize: 18, color: COLORS.textSecondary }}
+                      sx={{ fontSize: 18, color: palette.textSecondary }}
                     />
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
+                    <Typography variant="caption" sx={{ color: palette.textSecondary }}>
                       Search or start a new chat
                     </Typography>
                   </Box>
@@ -433,11 +380,19 @@ export const DashboardShowcase: React.FC = () => {
                           fontSize: "0.7rem",
                           fontWeight: 600,
                           color:
-                            activeFilter === filter ? "#FFFFFF" : COLORS.textSecondary,
+                            activeFilter === filter
+                              ? isLight
+                                ? LIGHT_COLORS.primary
+                                : "#FFFFFF"
+                              : palette.textSecondary,
                           backgroundColor:
                             activeFilter === filter
-                              ? "rgba(124, 77, 255, 0.25)"
-                              : "rgba(255, 255, 255, 0.04)",
+                              ? isLight
+                                ? "rgba(109, 40, 217, 0.12)"
+                                : "rgba(124, 77, 255, 0.25)"
+                              : isLight
+                                ? "rgba(15, 23, 42, 0.05)"
+                                : "rgba(255, 255, 255, 0.04)",
                           border:
                             activeFilter === filter
                               ? "1px solid rgba(124, 77, 255, 0.6)"
@@ -448,7 +403,13 @@ export const DashboardShowcase: React.FC = () => {
                   </Stack>
                 </Box>
 
-                <Divider sx={{ borderColor: "rgba(255, 255, 255, 0.06)" }} />
+                <Divider
+                  sx={{
+                    borderColor: isLight
+                      ? "rgba(15, 23, 42, 0.06)"
+                      : "rgba(255, 255, 255, 0.06)",
+                  }}
+                />
 
                 {/* Conversation list */}
                 <Box sx={{ overflow: "hidden", flex: 1 }}>
@@ -468,11 +429,15 @@ export const DashboardShowcase: React.FC = () => {
                           borderLeft: "3px solid",
                           borderColor: isActive ? "#7C4DFF" : "transparent",
                           backgroundColor: isActive
-                            ? "rgba(124, 77, 255, 0.14)"
+                            ? isLight
+                              ? "rgba(124, 77, 255, 0.09)"
+                              : "rgba(124, 77, 255, 0.14)"
                             : "transparent",
                           transition: "background-color 150ms ease",
                           "&:hover": {
-                            backgroundColor: "rgba(255, 255, 255, 0.04)",
+                            backgroundColor: isLight
+                              ? "rgba(15, 23, 42, 0.035)"
+                              : "rgba(255, 255, 255, 0.04)",
                           },
                         }}
                       >
@@ -485,7 +450,7 @@ export const DashboardShowcase: React.FC = () => {
                             "& .MuiBadge-badge": {
                               backgroundColor: COLORS.success,
                               color: COLORS.success,
-                              boxShadow: "0 0 0 2px #0B1224",
+                              boxShadow: `0 0 0 2px ${isLight ? "#FFFFFF" : "#0B1224"}`,
                               width: 10,
                               height: 10,
                             },
@@ -517,7 +482,7 @@ export const DashboardShowcase: React.FC = () => {
                               noWrap
                               sx={{
                                 fontWeight: 600,
-                                color: "#FFFFFF",
+                                color: palette.textPrimary,
                                 fontSize: "0.85rem",
                               }}
                             >
@@ -528,8 +493,8 @@ export const DashboardShowcase: React.FC = () => {
                               sx={{
                                 color:
                                   conv.unread > 0
-                                    ? COLORS.secondary
-                                    : COLORS.textSecondary,
+                                    ? palette.secondary
+                                    : palette.textSecondary,
                                 fontSize: "0.68rem",
                               }}
                             >
@@ -547,7 +512,7 @@ export const DashboardShowcase: React.FC = () => {
                             <Typography
                               variant="caption"
                               noWrap
-                              sx={{ color: COLORS.textSecondary, fontSize: "0.72rem" }}
+                              sx={{ color: palette.textSecondary, fontSize: "0.72rem" }}
                             >
                               {conv.message}
                             </Typography>
@@ -584,7 +549,9 @@ export const DashboardShowcase: React.FC = () => {
                     gap: 0.5,
                     px: 1.5,
                     py: 1,
-                    borderTop: "1px solid rgba(255, 255, 255, 0.06)",
+                    borderTop: isLight
+                      ? "1px solid rgba(15, 23, 42, 0.06)"
+                      : "1px solid rgba(255, 255, 255, 0.06)",
                   }}
                 >
                   {[
@@ -597,8 +564,8 @@ export const DashboardShowcase: React.FC = () => {
                       <IconButton
                         size="small"
                         sx={{
-                          color: COLORS.textSecondary,
-                          "&:hover": { color: "#FFFFFF" },
+                          color: palette.textSecondary,
+                          "&:hover": { color: palette.textPrimary },
                         }}
                       >
                         {action.icon}
@@ -625,7 +592,9 @@ export const DashboardShowcase: React.FC = () => {
                     justifyContent: "space-between",
                     px: 2.5,
                     py: 1.6,
-                    borderBottom: "1px solid rgba(255, 255, 255, 0.07)",
+                    borderBottom: isLight
+                      ? "1px solid rgba(15, 23, 42, 0.07)"
+                      : "1px solid rgba(255, 255, 255, 0.07)",
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -643,11 +612,11 @@ export const DashboardShowcase: React.FC = () => {
                     <Box>
                       <Typography
                         variant="subtitle2"
-                        sx={{ fontWeight: 700, color: "#FFFFFF", fontSize: "0.9rem" }}
+                        sx={{ fontWeight: 700, color: palette.textPrimary, fontSize: "0.9rem" }}
                       >
                         {active.name}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: COLORS.success }}>
+                      <Typography variant="caption" sx={{ color: palette.success }}>
                         online
                       </Typography>
                     </Box>
@@ -662,8 +631,8 @@ export const DashboardShowcase: React.FC = () => {
                         <IconButton
                           size="small"
                           sx={{
-                            color: COLORS.textSecondary,
-                            "&:hover": { color: "#FFFFFF" },
+                            color: palette.textSecondary,
+                            "&:hover": { color: palette.textPrimary },
                           }}
                         >
                           {action.icon}
@@ -680,7 +649,9 @@ export const DashboardShowcase: React.FC = () => {
                     display: "flex",
                     flexDirection: "column",
                     gap: 1.5,
-                    backgroundColor: "rgba(255, 255, 255, 0.012)",
+                    backgroundColor: isLight
+                      ? "rgba(241, 245, 255, 0.65)"
+                      : "rgba(255, 255, 255, 0.012)",
                   }}
                 >
                   <Box sx={{ alignSelf: "center" }}>
@@ -690,8 +661,10 @@ export const DashboardShowcase: React.FC = () => {
                       sx={{
                         height: 22,
                         fontSize: "0.66rem",
-                        color: COLORS.textSecondary,
-                        backgroundColor: "rgba(255, 255, 255, 0.05)",
+                        color: palette.textSecondary,
+                        backgroundColor: isLight
+                          ? "rgba(15, 23, 42, 0.06)"
+                          : "rgba(255, 255, 255, 0.05)",
                       }}
                     />
                   </Box>
@@ -703,8 +676,13 @@ export const DashboardShowcase: React.FC = () => {
                         p: 1.4,
                         px: 1.8,
                         borderRadius: "14px 14px 14px 4px",
-                        backgroundColor: "rgba(255, 255, 255, 0.07)",
-                        color: "#F8FAFC",
+                        backgroundColor: isLight
+                          ? "#FFFFFF"
+                          : "rgba(255, 255, 255, 0.07)",
+                        border: isLight
+                          ? "1px solid rgba(15, 23, 42, 0.06)"
+                          : "none",
+                        color: palette.textPrimary,
                       }}
                     >
                       <Typography variant="body2" sx={{ fontSize: "0.85rem" }}>
@@ -713,7 +691,7 @@ export const DashboardShowcase: React.FC = () => {
                     </Paper>
                     <Typography
                       variant="caption"
-                      sx={{ color: COLORS.textSecondary, fontSize: "0.66rem", ml: 1 }}
+                      sx={{ color: palette.textSecondary, fontSize: "0.66rem", ml: 1 }}
                     >
                       10:42 AM
                     </Typography>
@@ -747,12 +725,12 @@ export const DashboardShowcase: React.FC = () => {
                     >
                       <Typography
                         variant="caption"
-                        sx={{ color: COLORS.textSecondary, fontSize: "0.66rem" }}
+                        sx={{ color: palette.textSecondary, fontSize: "0.66rem" }}
                       >
                         10:43 AM
                       </Typography>
                       <DoneAllRoundedIcon
-                        sx={{ fontSize: 14, color: COLORS.secondary }}
+                        sx={{ fontSize: 14, color: palette.secondary }}
                       />
                     </Box>
                   </Box>
@@ -765,7 +743,9 @@ export const DashboardShowcase: React.FC = () => {
                         p: 1.2,
                         px: 1.8,
                         borderRadius: "14px",
-                        backgroundColor: "rgba(255, 255, 255, 0.05)",
+                        backgroundColor: isLight
+                          ? "#FFFFFF"
+                          : "rgba(255, 255, 255, 0.05)",
                         display: "flex",
                         alignItems: "center",
                         gap: 0.6,
@@ -778,7 +758,7 @@ export const DashboardShowcase: React.FC = () => {
                             width: 6,
                             height: 6,
                             borderRadius: "50%",
-                            backgroundColor: COLORS.secondary,
+                            backgroundColor: palette.secondary,
                             animation: "chattyTypingDot 1.4s infinite ease-in-out both",
                             animationDelay: `${delay}s`,
                           }}
@@ -796,13 +776,15 @@ export const DashboardShowcase: React.FC = () => {
                     gap: 1,
                     px: 2,
                     py: 1.5,
-                    borderTop: "1px solid rgba(255, 255, 255, 0.07)",
+                    borderTop: isLight
+                      ? "1px solid rgba(15, 23, 42, 0.07)"
+                      : "1px solid rgba(255, 255, 255, 0.07)",
                   }}
                 >
-                  <IconButton size="small" sx={{ color: COLORS.textSecondary }}>
+                  <IconButton size="small" sx={{ color: palette.textSecondary }}>
                     <SentimentSatisfiedRoundedIcon sx={{ fontSize: 20 }} />
                   </IconButton>
-                  <IconButton size="small" sx={{ color: COLORS.textSecondary }}>
+                  <IconButton size="small" sx={{ color: palette.textSecondary }}>
                     <AttachFileRoundedIcon sx={{ fontSize: 20 }} />
                   </IconButton>
                   <Box
@@ -811,16 +793,20 @@ export const DashboardShowcase: React.FC = () => {
                       px: 1.5,
                       py: 0.9,
                       borderRadius: "10px",
-                      backgroundColor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.07)",
+                      backgroundColor: isLight
+                        ? "rgba(15, 23, 42, 0.045)"
+                        : "rgba(255, 255, 255, 0.05)",
+                      border: isLight
+                        ? "1px solid rgba(15, 23, 42, 0.08)"
+                        : "1px solid rgba(255, 255, 255, 0.07)",
                     }}
                   >
-                    <Typography variant="caption" sx={{ color: COLORS.textSecondary }}>
+                    <Typography variant="caption" sx={{ color: palette.textSecondary }}>
                       Type a message…
                     </Typography>
                   </Box>
                   <Tooltip title="Voice note" arrow>
-                    <IconButton size="small" sx={{ color: COLORS.textSecondary }}>
+                    <IconButton size="small" sx={{ color: palette.textSecondary }}>
                       <MicRoundedIcon sx={{ fontSize: 20 }} />
                     </IconButton>
                   </Tooltip>
@@ -839,79 +825,7 @@ export const DashboardShowcase: React.FC = () => {
             </Box>
           </Paper>
         </motion.div>
-        {/* ── Capability tiles ── */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(3, 1fr)" },
-            gap: 2.5,
-            mt: 7,
-          }}
-        >
-          {CAPABILITIES.map((cap, index) => (
-            <motion.div
-              key={cap.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.45, delay: index * 0.06 }}
-            >
-              <Paper
-                elevation={0}
-                sx={{
-                  height: "100%",
-                  p: 3,
-                  borderRadius: "16px",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  backgroundColor: "rgba(255, 255, 255, 0.025)",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    transform: "translateY(-4px)",
-                    borderColor: "rgba(124, 77, 255, 0.45)",
-                    backgroundColor: "rgba(255, 255, 255, 0.045)",
-                    boxShadow: "0 18px 40px rgba(2, 6, 23, 0.55)",
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: "13px",
-                    background: cap.gradient,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#FFFFFF",
-                    mb: 2,
-                    boxShadow: "0 8px 20px rgba(124, 77, 255, 0.3)",
-                  }}
-                >
-                  {React.cloneElement(cap.icon as React.ReactElement, {
-                    sx: { fontSize: 22 },
-                  })}
-                </Box>
-                <Typography
-                  variant="h6"
-                  sx={{ fontWeight: 700, color: "#FFFFFF", mb: 1, fontSize: "1.05rem" }}
-                >
-                  {cap.title}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: COLORS.textSecondary,
-                    lineHeight: 1.7,
-                    fontSize: "0.88rem",
-                  }}
-                >
-                  {cap.description}
-                </Typography>
-              </Paper>
-            </motion.div>
-          ))}
-        </Box>
-        <Box sx={{ display: "flex", justifyContent: "center", mt: 6 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
           <Button
             variant="contained"
             size="large"

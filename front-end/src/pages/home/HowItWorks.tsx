@@ -7,8 +7,9 @@ import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import RocketLaunchOutlinedIcon from "@mui/icons-material/RocketLaunchOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import { COLORS } from "../../styles";
+import { COLORS, LIGHT_COLORS } from "../../styles";
 import { SectionTitle } from "../../components/SectionTitle";
+import { useHomeTheme } from "./HomeThemeContext";
 
 interface StepItem {
   id: string;
@@ -52,6 +53,7 @@ const steps: StepItem[] = [
 export const HowItWorks: React.FC = () => {
   const [activeStep, setActiveStep] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { isLight } = useHomeTheme();
 
   // Auto-cycle through steps or sync on scroll
   useEffect(() => {
@@ -119,14 +121,24 @@ export const HowItWorks: React.FC = () => {
                     py: 1.2,
                     borderRadius: "50px",
                     background: isActive
-                      ? "rgba(124, 77, 255, 0.15)"
-                      : "rgba(255, 255, 255, 0.03)",
+                      ? isLight
+                        ? "rgba(109, 40, 217, 0.10)"
+                        : "rgba(124, 77, 255, 0.15)"
+                      : isLight
+                        ? "rgba(255, 255, 255, 0.7)"
+                        : "rgba(255, 255, 255, 0.03)",
                     border: `1px solid ${
-                      isActive ? item.accentColor : "rgba(255, 255, 255, 0.08)"
+                      isActive
+                        ? item.accentColor
+                        : isLight
+                          ? "rgba(15, 23, 42, 0.1)"
+                          : "rgba(255, 255, 255, 0.08)"
                     }`,
                     transition: "all 0.4s ease",
                     "&:hover": {
-                      background: "rgba(255, 255, 255, 0.08)",
+                      background: isLight
+                        ? "rgba(255, 255, 255, 0.95)"
+                        : "rgba(255, 255, 255, 0.08)",
                     },
                   }}
                 >
@@ -144,8 +156,15 @@ export const HowItWorks: React.FC = () => {
                         ? item.accentColor
                         : isCompleted
                           ? "#10B981"
-                          : "rgba(255, 255, 255, 0.1)",
-                      color: isActive || isCompleted ? "#000" : "#FFF",
+                          : isLight
+                            ? "rgba(15, 23, 42, 0.08)"
+                            : "rgba(255, 255, 255, 0.1)",
+                      color:
+                        isActive || isCompleted
+                          ? "#000"
+                          : isLight
+                            ? LIGHT_COLORS.textPrimary
+                            : "#FFF",
                       transition: "all 0.4s ease",
                     }}
                   >
@@ -159,7 +178,13 @@ export const HowItWorks: React.FC = () => {
                     variant="body2"
                     sx={{
                       fontWeight: 700,
-                      color: isActive ? "#FFF" : "rgba(255, 255, 255, 0.5)",
+                      color: isActive
+                        ? isLight
+                          ? LIGHT_COLORS.textPrimary
+                          : "#FFF"
+                        : isLight
+                          ? LIGHT_COLORS.textSecondary
+                          : "rgba(255, 255, 255, 0.5)",
                       display: { xs: "none", sm: "block" },
                       transition: "color 0.3s ease",
                     }}
@@ -175,7 +200,9 @@ export const HowItWorks: React.FC = () => {
                       color:
                         activeStep > index
                           ? "#10B981"
-                          : "rgba(255, 255, 255, 0.2)",
+                          : isLight
+                            ? "rgba(15, 23, 42, 0.25)"
+                            : "rgba(255, 255, 255, 0.2)",
                       display: "flex",
                       alignItems: "center",
                       transition: "color 0.4s ease",
@@ -213,18 +240,26 @@ export const HowItWorks: React.FC = () => {
                       height: "100%",
                       position: "relative",
                       overflow: "hidden",
-                      backdropFilter: "blur(12px)",
+                      backdropFilter: "blur(16px)",
                       background: isActive
-                        ? `linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, ${item.accentColor}1A 100%)`
-                        : "rgba(255, 255, 255, 0.02)",
+                        ? isLight
+                          ? `linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, ${item.accentColor}14 100%)`
+                          : `linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, ${item.accentColor}1A 100%)`
+                        : isLight
+                          ? "rgba(255, 255, 255, 0.72)"
+                          : "rgba(255, 255, 255, 0.02)",
                       border: `1px solid ${
                         isActive
                           ? item.accentColor
-                          : "rgba(255, 255, 255, 0.06)"
+                          : isLight
+                            ? "rgba(15, 23, 42, 0.08)"
+                            : "rgba(255, 255, 255, 0.06)"
                       }`,
                       boxShadow: isActive
                         ? `0 20px 40px ${item.accentColor}25`
-                        : "none",
+                        : isLight
+                          ? "0 10px 28px rgba(15, 23, 42, 0.05)"
+                          : "none",
                       transition:
                         "background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease",
                     }}
@@ -263,12 +298,20 @@ export const HowItWorks: React.FC = () => {
                           justifyContent: "center",
                           backgroundColor: isActive
                             ? `${item.accentColor}25`
-                            : "rgba(255, 255, 255, 0.05)",
-                          color: isActive ? item.accentColor : "#94A3B8",
+                            : isLight
+                              ? "rgba(15, 23, 42, 0.05)"
+                              : "rgba(255, 255, 255, 0.05)",
+                          color: isActive
+                            ? item.accentColor
+                            : isLight
+                              ? LIGHT_COLORS.textSecondary
+                              : "#94A3B8",
                           border: `1px solid ${
                             isActive
                               ? item.accentColor
-                              : "rgba(255, 255, 255, 0.1)"
+                              : isLight
+                                ? "rgba(15, 23, 42, 0.1)"
+                                : "rgba(255, 255, 255, 0.1)"
                           }`,
                           transition: "all 0.4s ease",
                         }}
@@ -282,7 +325,9 @@ export const HowItWorks: React.FC = () => {
                           fontSize: "2rem",
                           color: isActive
                             ? item.accentColor
-                            : "rgba(255, 255, 255, 0.15)",
+                            : isLight
+                              ? "rgba(15, 23, 42, 0.14)"
+                              : "rgba(255, 255, 255, 0.15)",
                           transition: "color 0.4s ease",
                         }}
                       >
@@ -295,7 +340,7 @@ export const HowItWorks: React.FC = () => {
                       variant="h6"
                       sx={{
                         fontWeight: 700,
-                        color: "#FFFFFF",
+                        color: isLight ? LIGHT_COLORS.textPrimary : "#FFFFFF",
                         mb: 1.5,
                       }}
                     >
@@ -305,9 +350,11 @@ export const HowItWorks: React.FC = () => {
                     <Typography
                       variant="body2"
                       sx={{
-                        color: isActive
-                          ? "rgba(255, 255, 255, 0.85)"
-                          : COLORS.textSecondary || "rgba(255, 255, 255, 0.5)",
+                        color: isLight
+                          ? LIGHT_COLORS.textSecondary
+                          : isActive
+                            ? "rgba(255, 255, 255, 0.85)"
+                            : COLORS.textSecondary,
                         lineHeight: 1.7,
                         transition: "color 0.4s ease",
                       }}

@@ -17,6 +17,7 @@ import {
   MenuItem,
   ListItemIcon,
   Divider,
+  Tooltip,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import CloseIcon from "@mui/icons-material/Close";
@@ -26,7 +27,10 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import LogoutIcon from "@mui/icons-material/Logout";
-import { COLORS, GRADIENTS } from "../styles";
+import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
+import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
+import { COLORS, LIGHT_COLORS, GRADIENTS } from "../styles";
+import { useHomeTheme } from "../pages/home/HomeThemeContext";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux/store";
@@ -49,6 +53,10 @@ export const Navbar: React.FC = () => {
   const myId = userInfo?.id;
   const isMobile = useMediaQuery("(max-width:900px)");
   const navigate = useNavigate();
+  const { isLight, toggleMode } = useHomeTheme();
+  const hoverAccent = isLight ? LIGHT_COLORS.secondary : COLORS.secondary;
+  const textMain = isLight ? LIGHT_COLORS.textPrimary : "#FFFFFF";
+  const textNav = isLight ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.72)";
 
   // Check auth state on mount and update dynamically
   useEffect(() => {
@@ -88,11 +96,17 @@ export const Navbar: React.FC = () => {
       position="fixed"
       elevation={0}
       sx={{
-        backgroundColor: scrolled ? "rgba(7, 11, 24, 0.82)" : "transparent",
-        backdropFilter: scrolled ? "blur(18px)" : "none",
-        WebkitBackdropFilter: scrolled ? "blur(18px)" : "none",
+        backgroundColor: scrolled
+          ? isLight
+            ? "rgba(248, 250, 255, 0.82)"
+            : "rgba(6, 9, 19, 0.78)"
+          : "transparent",
+        backdropFilter: scrolled ? "blur(20px) saturate(150%)" : "none",
+        WebkitBackdropFilter: scrolled ? "blur(20px) saturate(150%)" : "none",
         borderBottom: scrolled
-          ? "1px solid rgba(255, 255, 255, 0.08)"
+          ? isLight
+            ? "1px solid rgba(15, 23, 42, 0.08)"
+            : "1px solid rgba(255, 255, 255, 0.08)"
           : "1px solid transparent",
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
         py: scrolled ? 0.5 : 1.5,
@@ -133,7 +147,7 @@ export const Navbar: React.FC = () => {
                 fontWeight: 800,
                 fontSize: "1.4rem",
                 letterSpacing: "-0.5px",
-                color: "#FFFFFF",
+                color: textMain,
               }}
             >
               Chatty
@@ -149,13 +163,13 @@ export const Navbar: React.FC = () => {
                   component="a"
                   href={item.href}
                   sx={{
-                    color: "rgba(255, 255, 255, 0.72)",
+                    color: textNav,
                     textDecoration: "none",
                     fontSize: "0.95rem",
                     fontWeight: 500,
                     transition: "color 0.2s ease",
                     "&:hover": {
-                      color: COLORS.secondary,
+                      color: hoverAccent,
                     },
                   }}
                 >
@@ -167,13 +181,14 @@ export const Navbar: React.FC = () => {
                   component="a"
                   onClick={() => navigate("/chat")}
                   sx={{
-                    color: "rgba(255, 255, 255, 0.72)",
+                    color: textNav,
                     textDecoration: "none",
                     fontSize: "0.95rem",
                     fontWeight: 500,
+                    cursor: "pointer",
                     transition: "color 0.2s ease",
                     "&:hover": {
-                      color: COLORS.secondary,
+                      color: hoverAccent,
                     },
                   }}
                 >
@@ -183,9 +198,45 @@ export const Navbar: React.FC = () => {
             </Box>
           )}
 
-          {/* Action Area: Unauthenticated Buttons OR Authenticated User Avatar */}
+          {/* Action Area: Theme Toggle + Unauthenticated Buttons OR Authenticated User Avatar */}
           {!isMobile && (
-            <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <Tooltip
+                title={isLight ? "Switch to dark background" : "Switch to light background"}
+                arrow
+              >
+                <IconButton
+                  onClick={toggleMode}
+                  aria-label="Toggle home background theme"
+                  size="small"
+                  sx={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: "11px",
+                    color: isLight ? LIGHT_COLORS.primary : "#E2E8F0",
+                    backgroundColor: isLight
+                      ? "rgba(15, 23, 42, 0.05)"
+                      : "rgba(255, 255, 255, 0.06)",
+                    border: isLight
+                      ? "1px solid rgba(15, 23, 42, 0.1)"
+                      : "1px solid rgba(255, 255, 255, 0.12)",
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      borderColor: hoverAccent,
+                      backgroundColor: isLight
+                        ? "rgba(14, 165, 233, 0.1)"
+                        : "rgba(0, 229, 255, 0.12)",
+                      transform: "translateY(-1px)",
+                    },
+                  }}
+                >
+                  {isLight ? (
+                    <DarkModeRoundedIcon fontSize="small" />
+                  ) : (
+                    <LightModeRoundedIcon fontSize="small" />
+                  )}
+                </IconButton>
+              </Tooltip>
               {isAuthenticated ? (
                 <>
                   <IconButton
@@ -358,13 +409,17 @@ export const Navbar: React.FC = () => {
                     variant="outlined"
                     sx={{
                       borderRadius: "12px",
-                      borderColor: "rgba(255, 255, 255, 0.2)",
-                      color: "#FFFFFF",
+                      borderColor: isLight
+                        ? "rgba(15, 23, 42, 0.18)"
+                        : "rgba(255, 255, 255, 0.2)",
+                      color: textMain,
                       textTransform: "none",
                       fontWeight: 600,
                       "&:hover": {
-                        borderColor: COLORS.secondary,
-                        backgroundColor: "rgba(0, 229, 255, 0.08)",
+                        borderColor: hoverAccent,
+                        backgroundColor: isLight
+                          ? "rgba(14, 165, 233, 0.08)"
+                          : "rgba(0, 229, 255, 0.08)",
                       },
                     }}
                   >
@@ -393,16 +448,25 @@ export const Navbar: React.FC = () => {
             </Box>
           )}
 
-          {/* Mobile Menu Icon */}
+          {/* Mobile Menu & Theme Icons */}
           {isMobile && (
-            <IconButton
-              aria-label="open drawer"
-              edge="start"
-              onClick={handleDrawerToggle}
-              sx={{ color: "#FFFFFF" }}
-            >
-              {mobileOpen ? <CloseIcon /> : <MenuIcon />}
-            </IconButton>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <IconButton
+                aria-label="Toggle home background theme"
+                onClick={toggleMode}
+                sx={{ color: textMain }}
+              >
+                {isLight ? <DarkModeRoundedIcon /> : <LightModeRoundedIcon />}
+              </IconButton>
+              <IconButton
+                aria-label="open drawer"
+                edge="start"
+                onClick={handleDrawerToggle}
+                sx={{ color: textMain }}
+              >
+                {mobileOpen ? <CloseIcon /> : <MenuIcon />}
+              </IconButton>
+            </Box>
           )}
         </Toolbar>
       </Container>
@@ -416,9 +480,13 @@ export const Navbar: React.FC = () => {
           paper: {
             sx: {
               width: "280px",
-              backgroundColor: "#0B1224",
-              backdropFilter: "blur(20px)",
-              borderLeft: "1px solid rgba(255, 255, 255, 0.08)",
+              backgroundColor: isLight
+                ? "rgba(248, 250, 255, 0.96)"
+                : "rgba(6, 9, 19, 0.96)",
+              backdropFilter: "blur(22px)",
+              borderLeft: isLight
+                ? "1px solid rgba(15, 23, 42, 0.08)"
+                : "1px solid rgba(255, 255, 255, 0.08)",
               pt: 8,
               px: 3,
             },
@@ -432,7 +500,7 @@ export const Navbar: React.FC = () => {
               component="a"
               href={item.href}
               onClick={handleDrawerToggle}
-              sx={{ py: 1.5, px: 0, color: "#F8FAFC" }}
+              sx={{ py: 1.5, px: 0, color: textMain }}
             >
               <ListItemText
                 primary={item.label}
@@ -446,7 +514,7 @@ export const Navbar: React.FC = () => {
             <ListItem
               component="a"
               onClick={() => navigate("/chat")}
-              sx={{ py: 1.5, px: 0, color: "#F8FAFC" }}
+              sx={{ py: 1.5, px: 0, color: textMain }}
             >
               <ListItemText
                 primary={"Dashboard"}
@@ -488,8 +556,10 @@ export const Navbar: React.FC = () => {
                 sx={{
                   py: 1.2,
                   borderRadius: "12px",
-                  color: "#FFFFFF",
-                  borderColor: "rgba(255, 255, 255, 0.2)",
+                  color: textMain,
+                  borderColor: isLight
+                    ? "rgba(15, 23, 42, 0.2)"
+                    : "rgba(255, 255, 255, 0.2)",
                 }}
               >
                 Login

@@ -21,19 +21,21 @@ import SendIcon from "@mui/icons-material/Send";
 import SentimentSatisfiedAltIcon from "@mui/icons-material/SentimentSatisfiedAlt";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import VideocamRoundedIcon from "@mui/icons-material/VideocamRounded";
 import CallRoundedIcon from "@mui/icons-material/CallRounded";
-import MicRoundedIcon from "@mui/icons-material/MicRounded";
-import ReplyRoundedIcon from "@mui/icons-material/ReplyRounded";
-import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
 import DoneAllRoundedIcon from "@mui/icons-material/DoneAllRounded";
-import { glassStyle, COLORS, GRADIENTS, gradientTextStyle } from "../../styles";
+import {
+  glassStyle,
+  lightGlassStyle,
+  COLORS,
+  LIGHT_COLORS,
+  GRADIENTS,
+  gradientTextStyle,
+} from "../../styles";
 import { useNavigate } from "react-router-dom";
 import { tokenKey } from "../../constants/common";
-import { useLandingStats } from "./useLandingStats";
+import { useHomeTheme } from "./HomeThemeContext";
 
 const pulse = keyframes`
   0% { box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.7); }
@@ -52,21 +54,13 @@ const shift = keyframes`
   50% { background-position: 100% 50%; }
 `;
 
-/** Real product capabilities, mirroring the dashboard feature set. */
-const HERO_CHIPS = [
-  { label: "Real-time socket chat", icon: <BoltRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Group chats & roles", icon: <GroupsRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Audio & video calls", icon: <VideocamRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Voice notes & files", icon: <MicRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Replies & forwards", icon: <ReplyRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Secure JWT auth", icon: <LockRoundedIcon sx={{ fontSize: 15 }} /> },
-];
-
 export const HeroSection: React.FC = () => {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const navigate = useNavigate();
-  const { stats, isLive } = useLandingStats();
   const isAuthenticated = !!localStorage.getItem(tokenKey);
+  const { isLight } = useHomeTheme();
+  const palette = isLight ? LIGHT_COLORS : COLORS;
+  const cardGlass = isLight ? lightGlassStyle : glassStyle;
 
   const handleMouseMove = (e: React.MouseEvent) => {
     const { clientX, clientY } = e;
@@ -79,40 +73,53 @@ export const HeroSection: React.FC = () => {
     <Box
       onMouseMove={handleMouseMove}
       sx={{
-        pt: { xs: 16, md: 22 },
-        pb: { xs: 10, md: 16 },
+        minHeight: { md: "100vh" },
+        display: "flex",
+        alignItems: "center",
+        pt: { xs: 11, md: 10 },
+        pb: { xs: 5, md: 5 },
         position: "relative",
         zIndex: 1,
       }}
     >
       <Container maxWidth="lg">
-        <Grid container spacing={6} sx={{ alignItems: "center" }}>
+        <Grid container spacing={{ xs: 4, md: 5 }} sx={{ alignItems: "center" }}>
           {/* Left Column */}
           <Grid size={{ xs: 12, md: 6 }}>
-            <Box sx={{ maxWidth: "560px" }}>
+            <Box sx={{ maxWidth: "540px" }}>
               <Box
                 sx={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 1,
-                  px: 2,
-                  py: 0.8,
+                  px: 1.8,
+                  py: 0.6,
                   borderRadius: "30px",
-                  backgroundColor: "rgba(124, 77, 255, 0.14)",
-                  border: "1px solid rgba(124, 77, 255, 0.38)",
-                  boxShadow: "0 0 26px rgba(124, 77, 255, 0.22)",
-                  mb: 3,
+                  backgroundColor: isLight
+                    ? "rgba(109, 40, 217, 0.08)"
+                    : "rgba(124, 77, 255, 0.14)",
+                  border: isLight
+                    ? "1px solid rgba(109, 40, 217, 0.22)"
+                    : "1px solid rgba(124, 77, 255, 0.38)",
+                  boxShadow: isLight
+                    ? "0 4px 18px rgba(109, 40, 217, 0.1)"
+                    : "0 0 26px rgba(124, 77, 255, 0.22)",
+                  mb: 2.2,
                 }}
               >
-                <CheckCircleIcon sx={{ color: COLORS.secondary, fontSize: 18 }} />
+                <CheckCircleIcon sx={{ color: palette.secondary, fontSize: 17 }} />
                 <Typography
                   variant="body2"
-                  sx={{ color: "#E2E8F0", fontWeight: 600 }}
+                  sx={{
+                    color: isLight ? LIGHT_COLORS.textPrimary : "#E2E8F0",
+                    fontWeight: 600,
+                    fontSize: "0.82rem",
+                  }}
                 >
-                  Chats, groups, calls & files — one live workspace
+                  Chats, groups & calls — one workspace
                 </Typography>
                 <Chip
-                  label={isLive ? "LIVE DATA" : "v2.0"}
+                  label="v2.0"
                   size="small"
                   sx={{
                     height: 20,
@@ -129,11 +136,11 @@ export const HeroSection: React.FC = () => {
               <Typography
                 variant="h1"
                 sx={{
-                  fontSize: { xs: "2.5rem", sm: "3.5rem", md: "4rem" },
-                  lineHeight: 1.1,
+                  fontSize: { xs: "2.3rem", sm: "3rem", md: "3.5rem" },
+                  lineHeight: 1.08,
                   fontWeight: 800,
-                  mb: 2.5,
-                  color: "#FFFFFF",
+                  mb: 2,
+                  color: palette.textPrimary,
                 }}
               >
                 Connect Instantly.{" "}
@@ -153,62 +160,27 @@ export const HeroSection: React.FC = () => {
               <Typography
                 variant="body1"
                 sx={{
-                  color: COLORS.textSecondary,
-                  fontSize: { xs: "1rem", sm: "1.15rem" },
-                  lineHeight: 1.7,
-                  mb: 4,
+                  color: palette.textSecondary,
+                  fontSize: { xs: "0.98rem", sm: "1.08rem" },
+                  lineHeight: 1.6,
+                  mb: 3,
                 }}
               >
-                Real-time socket messaging, group chats with roles and
-                invitations, HD audio & video calls, file and voice-note
-                sharing, emoji reactions, replies and forwards — all inside a
-                beautifully customisable workspace.
+                Real-time messaging, group channels, HD audio/video calls, and
+                media sharing in one fast workspace.
               </Typography>
 
-              {/* Capability Chips (mirrors dashboard features) */}
-              <Box
-                sx={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 1,
-                  mb: 3.5,
-                  maxWidth: 560,
-                }}
-              >
-                {HERO_CHIPS.map((chip) => (
-                  <Chip
-                    key={chip.label}
-                    icon={chip.icon}
-                    label={chip.label}
-                    size="small"
-                    sx={{
-                      color: "#E2E8F0",
-                      backgroundColor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.1)",
-                      backdropFilter: "blur(8px)",
-                      fontWeight: 600,
-                      fontSize: "0.78rem",
-                      "& .MuiChip-icon": { color: COLORS.secondary },
-                      "&:hover": {
-                        borderColor: "rgba(0, 229, 255, 0.5)",
-                        backgroundColor: "rgba(0, 229, 255, 0.08)",
-                      },
-                    }}
-                  />
-                ))}
-              </Box>
-
               {/* Action Buttons */}
-              <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 6 }}>
+              <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
                 <Button
                   variant="contained"
                   size="large"
                   onClick={() => navigate(isAuthenticated ? "/chat" : "/SignUp")}
                   endIcon={<ArrowForwardIcon />}
                   sx={{
-                    px: 4,
-                    py: 1.5,
-                    fontSize: "1rem",
+                    px: 3.5,
+                    py: 1.3,
+                    fontSize: "0.98rem",
                     fontWeight: 700,
                     borderRadius: "12px",
                     textTransform: "none",
@@ -229,19 +201,25 @@ export const HeroSection: React.FC = () => {
                   onClick={() => navigate(isAuthenticated ? "/inviteUser" : "/login")}
                   startIcon={<LoginRoundedIcon />}
                   sx={{
-                    px: 4,
-                    py: 1.5,
-                    fontSize: "1rem",
+                    px: 3.5,
+                    py: 1.3,
+                    fontSize: "0.98rem",
                     fontWeight: 600,
                     borderRadius: "12px",
                     textTransform: "none",
-                    borderColor: "rgba(255, 255, 255, 0.18)",
-                    color: "#FFFFFF",
-                    backgroundColor: "rgba(255, 255, 255, 0.03)",
+                    borderColor: isLight
+                      ? "rgba(15, 23, 42, 0.18)"
+                      : "rgba(255, 255, 255, 0.18)",
+                    color: palette.textPrimary,
+                    backgroundColor: isLight
+                      ? "rgba(255, 255, 255, 0.7)"
+                      : "rgba(255, 255, 255, 0.03)",
                     backdropFilter: "blur(10px)",
                     "&:hover": {
-                      borderColor: COLORS.secondary,
-                      backgroundColor: "rgba(0, 229, 255, 0.08)",
+                      borderColor: palette.secondary,
+                      backgroundColor: isLight
+                        ? "rgba(2, 132, 199, 0.08)"
+                        : "rgba(0, 229, 255, 0.08)",
                       transform: "translateY(-2px)",
                     },
                   }}
@@ -249,45 +227,10 @@ export const HeroSection: React.FC = () => {
                   {isAuthenticated ? "Invite a Friend" : "Sign In"}
                 </Button>
               </Box>
-
-              {/* Live product stats (real dashboard API data when signed in) */}
-              <Grid container spacing={3}>
-                {stats.map((stat) => (
-                  <Grid size={{ xs: 6, sm: 3 }} key={stat.id}>
-                    <Box
-                      sx={{
-                        height: 3,
-                        width: 34,
-                        borderRadius: 2,
-                        mb: 1.2,
-                        background: GRADIENTS[stat.accent],
-                      }}
-                    />
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        fontWeight: 800,
-                        fontSize: { xs: "1.4rem", sm: "1.7rem" },
-                        color: "#FFFFFF",
-                        lineHeight: 1.1,
-                      }}
-                    >
-                      {stat.value}
-                      {stat.suffix}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{ color: COLORS.textSecondary, fontWeight: 500 }}
-                    >
-                      {stat.label}
-                    </Typography>
-                  </Grid>
-                ))}
-              </Grid>
             </Box>
           </Grid>
 
-          {/* Right Parallax Fake Chat UI */}
+          {/* Right Parallax Chat UI */}
           <Grid size={{ xs: 12, md: 6 }}>
             <Box
               sx={{
@@ -301,12 +244,16 @@ export const HeroSection: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  ...glassStyle,
-                  p: 3,
-                  maxWidth: "480px",
+                  ...cardGlass,
+                  p: 2.5,
+                  maxWidth: "460px",
                   mx: "auto",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
+                  border: isLight
+                    ? "1px solid rgba(15, 23, 42, 0.09)"
+                    : "1px solid rgba(255, 255, 255, 0.12)",
+                  boxShadow: isLight
+                    ? "0 24px 60px rgba(15, 23, 42, 0.12)"
+                    : "0 20px 50px rgba(0, 0, 0, 0.5)",
                 }}
               >
                 {/* Chat Header */}
@@ -315,9 +262,11 @@ export const HeroSection: React.FC = () => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    pb: 2,
-                    mb: 2.5,
-                    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                    pb: 1.5,
+                    mb: 2,
+                    borderBottom: isLight
+                      ? "1px solid rgba(15, 23, 42, 0.08)"
+                      : "1px solid rgba(255, 255, 255, 0.08)",
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -327,8 +276,8 @@ export const HeroSection: React.FC = () => {
                       variant="dot"
                       sx={{
                         "& .MuiBadge-badge": {
-                          backgroundColor: COLORS.secondary,
-                          color: COLORS.secondary,
+                          backgroundColor: palette.secondary,
+                          color: palette.secondary,
                           animation: `${pulse} 2s infinite`,
                           width: 10,
                           height: 10,
@@ -344,20 +293,19 @@ export const HeroSection: React.FC = () => {
                     <Box>
                       <Typography
                         variant="subtitle2"
-                        sx={{ fontWeight: 700, color: "#FFF" }}
+                        sx={{ fontWeight: 700, color: palette.textPrimary }}
                       >
                         Sarah Jenkins
                       </Typography>
                       <Typography
                         variant="caption"
-                        sx={{ color: COLORS.secondary }}
+                        sx={{ color: palette.secondary, fontWeight: 600 }}
                       >
                         Active now
                       </Typography>
                     </Box>
                   </Box>
 
-                  {/* Call + menu actions — mirrors the dashboard chat header */}
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                     {[
                       { label: "Voice call", icon: <CallRoundedIcon fontSize="small" /> },
@@ -368,10 +316,14 @@ export const HeroSection: React.FC = () => {
                         <IconButton
                           size="small"
                           sx={{
-                            color: "rgba(255,255,255,0.7)",
+                            color: isLight
+                              ? "rgba(15, 23, 42, 0.6)"
+                              : "rgba(255,255,255,0.7)",
                             "&:hover": {
-                              color: "#FFFFFF",
-                              backgroundColor: "rgba(0, 229, 255, 0.12)",
+                              color: palette.textPrimary,
+                              backgroundColor: isLight
+                                ? "rgba(2, 132, 199, 0.1)"
+                                : "rgba(0, 229, 255, 0.12)",
                             },
                           }}
                         >
@@ -387,19 +339,21 @@ export const HeroSection: React.FC = () => {
                   sx={{
                     display: "flex",
                     flexDirection: "column",
-                    gap: 2,
-                    mb: 3,
+                    gap: 1.5,
+                    mb: 2,
                   }}
                 >
                   <Box sx={{ alignSelf: "flex-start", maxWidth: "80%" }}>
                     <Paper
                       elevation={0}
                       sx={{
-                        p: 1.5,
-                        px: 2,
-                        backgroundColor: "rgba(255, 255, 255, 0.08)",
+                        p: 1.3,
+                        px: 1.8,
+                        backgroundColor: isLight
+                          ? "rgba(15, 23, 42, 0.05)"
+                          : "rgba(255, 255, 255, 0.08)",
                         borderRadius: "16px 16px 16px 4px",
-                        color: "#F8FAFC",
+                        color: palette.textPrimary,
                       }}
                     >
                       <Typography variant="body2">Hey 👋</Typography>
@@ -407,7 +361,7 @@ export const HeroSection: React.FC = () => {
                     <Typography
                       variant="caption"
                       sx={{
-                        color: COLORS.textSecondary,
+                        color: palette.textSecondary,
                         fontSize: "0.7rem",
                         ml: 1,
                       }}
@@ -420,8 +374,8 @@ export const HeroSection: React.FC = () => {
                     <Paper
                       elevation={0}
                       sx={{
-                        p: 1.5,
-                        px: 2,
+                        p: 1.3,
+                        px: 1.8,
                         background:
                           "linear-gradient(135deg, #7C4DFF 0%, #651FFF 100%)",
                         borderRadius: "16px 16px 4px 16px",
@@ -446,13 +400,13 @@ export const HeroSection: React.FC = () => {
                       <Typography
                         variant="caption"
                         sx={{
-                          color: COLORS.textSecondary,
+                          color: palette.textSecondary,
                           fontSize: "0.7rem",
                         }}
                       >
                         10:43 AM
                       </Typography>
-                      <DoneAllRoundedIcon sx={{ fontSize: 15, color: COLORS.secondary }} />
+                      <DoneAllRoundedIcon sx={{ fontSize: 15, color: palette.secondary }} />
                     </Box>
                   </Box>
 
@@ -460,11 +414,13 @@ export const HeroSection: React.FC = () => {
                     <Paper
                       elevation={0}
                       sx={{
-                        p: 1.5,
-                        px: 2,
-                        backgroundColor: "rgba(255, 255, 255, 0.08)",
+                        p: 1.3,
+                        px: 1.8,
+                        backgroundColor: isLight
+                          ? "rgba(15, 23, 42, 0.05)"
+                          : "rgba(255, 255, 255, 0.08)",
                         borderRadius: "16px 16px 16px 4px",
-                        color: "#F8FAFC",
+                        color: palette.textPrimary,
                       }}
                     >
                       <Typography variant="body2">Sure! Let's go 🎉</Typography>
@@ -472,7 +428,7 @@ export const HeroSection: React.FC = () => {
                     <Typography
                       variant="caption"
                       sx={{
-                        color: COLORS.textSecondary,
+                        color: palette.textSecondary,
                         fontSize: "0.7rem",
                         ml: 1,
                       }}
@@ -492,9 +448,11 @@ export const HeroSection: React.FC = () => {
                     <Paper
                       elevation={0}
                       sx={{
-                        p: 1.2,
-                        px: 2,
-                        backgroundColor: "rgba(255, 255, 255, 0.05)",
+                        p: 1.1,
+                        px: 1.8,
+                        backgroundColor: isLight
+                          ? "rgba(15, 23, 42, 0.05)"
+                          : "rgba(255, 255, 255, 0.05)",
                         borderRadius: "16px",
                         display: "flex",
                         alignItems: "center",
@@ -508,7 +466,7 @@ export const HeroSection: React.FC = () => {
                             width: 6,
                             height: 6,
                             borderRadius: "50%",
-                            backgroundColor: COLORS.secondary,
+                            backgroundColor: palette.secondary,
                             animation: `${bounce} 1.4s infinite ease-in-out both`,
                             animationDelay: `${delay}s`,
                           }}
@@ -520,15 +478,14 @@ export const HeroSection: React.FC = () => {
 
                 <TextField
                   fullWidth
-                  // value={message}
-                  // onChange={(e) => setMessage(e.target.value)}
-                  // onKeyDown={handleKeyPress}
                   placeholder="Type a message..."
                   variant="outlined"
                   size="small"
                   sx={{
                     "& .MuiInputBase-input::placeholder": {
-                      color: "rgba(255, 255, 255, 0.5)",
+                      color: isLight
+                        ? "rgba(15, 23, 42, 0.45)"
+                        : "rgba(255, 255, 255, 0.5)",
                       opacity: 1,
                     },
                   }}
@@ -536,59 +493,48 @@ export const HeroSection: React.FC = () => {
                     input: {
                       sx: {
                         borderRadius: "12px",
-                        backgroundColor: "rgba(15, 23, 42, 0.6)",
-                        color: "#FFF",
+                        backgroundColor: isLight
+                          ? "rgba(241, 245, 249, 0.9)"
+                          : "rgba(15, 23, 42, 0.6)",
+                        color: palette.textPrimary,
                         fontSize: "0.9rem",
                         "& fieldset": {
-                          borderColor: "rgba(255, 255, 255, 0.1)",
+                          borderColor: isLight
+                            ? "rgba(15, 23, 42, 0.12)"
+                            : "rgba(255, 255, 255, 0.1)",
                         },
                         "&:hover fieldset": {
-                          borderColor: "rgba(255, 255, 255, 0.2)",
+                          borderColor: isLight
+                            ? "rgba(15, 23, 42, 0.25)"
+                            : "rgba(255, 255, 255, 0.2)",
                         },
                         "&.Mui-focused fieldset": {
-                          borderColor: COLORS?.primary || "#3b82f6",
+                          borderColor: palette.primary,
                         },
                       },
                       endAdornment: (
                         <InputAdornment position="end">
                           <IconButton
                             size="small"
-                            // onClick={() => fileInputRef.current?.click()}
-                            sx={{
-                              color:
-                                COLORS?.textSecondary ||
-                                "rgba(255, 255, 255, 0.7)",
-                            }}
+                            sx={{ color: palette.textSecondary }}
                           >
                             <AttachFileIcon fontSize="small" />
                           </IconButton>
 
                           <IconButton
                             size="small"
-                            // onClick={onEmojiClick}
-                            sx={{
-                              color:
-                                COLORS?.textSecondary ||
-                                "rgba(255, 255, 255, 0.7)",
-                            }}
+                            sx={{ color: palette.textSecondary }}
                           >
                             <SentimentSatisfiedAltIcon fontSize="small" />
                           </IconButton>
 
                           <IconButton
                             size="small"
-                            // onClick={handleSend}
-                            // disabled={!message.trim()}
                             sx={{
                               color: "#FFF",
-                              backgroundColor: COLORS?.primary || "#3b82f6",
+                              backgroundColor: palette.primary,
                               "&:hover": {
-                                backgroundColor:
-                                  COLORS?.primaryDark || "#2563eb",
-                              },
-                              "&.Mui-disabled": {
-                                backgroundColor: "rgba(255, 255, 255, 0.12)",
-                                color: "rgba(255, 255, 255, 0.3)",
+                                backgroundColor: palette.primaryDark,
                               },
                               ml: 0.5,
                             }}

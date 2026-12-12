@@ -13,6 +13,8 @@ import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
 import { motion, AnimatePresence } from "framer-motion";
 import { SectionTitle } from "../../components/SectionTitle";
+import { LIGHT_COLORS } from "../../styles";
+import { useHomeTheme } from "./HomeThemeContext";
 
 interface Testimonial {
   id: number;
@@ -62,6 +64,7 @@ const testimonials: Testimonial[] = [
 
 export const Testimonials: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const { isLight } = useHomeTheme();
 
   const handleNext = () => {
     setCurrentIndex((prev) => (prev + 1) % testimonials.length);
@@ -78,14 +81,21 @@ export const Testimonials: React.FC = () => {
   return (
     <Box
       id="testimonials"
-      sx={{ py: { xs: 8, md: 14 }, position: "relative", zIndex: 1 }}
+      sx={{
+        minHeight: { md: "100vh" },
+        display: "flex",
+        alignItems: "center",
+        py: { xs: 6, md: 6 },
+        position: "relative",
+        zIndex: 1,
+      }}
     >
       <Container maxWidth="lg">
         <SectionTitle
           badge="TESTIMONIALS"
           title="Loved by teams"
           gradientWord="worldwide"
-          subtitle="Here is what founders, developers and designers say about building on Chatty."
+          subtitle="What founders, developers, and designers say about Chatty."
         />
 
         {/* Interactive Avatar Bar / Picker */}
@@ -95,8 +105,8 @@ export const Testimonials: React.FC = () => {
             justifyContent: "center",
             alignItems: "center",
             gap: { xs: 2, md: 3 },
-            mt: 6,
-            mb: 4,
+            mt: 2,
+            mb: 3,
           }}
         >
           {testimonials.map((item, index) => {
@@ -145,13 +155,17 @@ export const Testimonials: React.FC = () => {
               <Paper
                 elevation={0}
                 sx={{
-                  p: { xs: 4, md: 6 },
-                  borderRadius: "32px",
+                  p: { xs: 3.5, md: 4.5 },
+                  borderRadius: "28px",
                   position: "relative",
                   backdropFilter: "blur(20px)",
-                  background: `linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, ${activeItem.accentColor}12 100%)`,
-                  border: `1px solid ${activeItem.accentColor}40`,
-                  boxShadow: `0 20px 50px ${activeItem.accentColor}20`,
+                  background: isLight
+                    ? `linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, ${activeItem.accentColor}12 100%)`
+                    : `linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, ${activeItem.accentColor}12 100%)`,
+                  border: `1px solid ${activeItem.accentColor}${isLight ? "55" : "40"}`,
+                  boxShadow: isLight
+                    ? `0 20px 50px rgba(15, 23, 42, 0.08), 0 0 30px ${activeItem.accentColor}18`
+                    : `0 20px 50px ${activeItem.accentColor}20`,
                   textAlign: "center",
                 }}
               >
@@ -182,7 +196,7 @@ export const Testimonials: React.FC = () => {
                 <Typography
                   variant="h6"
                   sx={{
-                    color: "#FFFFFF",
+                    color: isLight ? LIGHT_COLORS.textPrimary : "#FFFFFF",
                     fontWeight: 500,
                     lineHeight: 1.7,
                     fontSize: { xs: "1.1rem", md: "1.35rem" },
@@ -201,7 +215,7 @@ export const Testimonials: React.FC = () => {
                     variant="h6"
                     sx={{
                       fontWeight: 700,
-                      color: "#FFF",
+                      color: isLight ? LIGHT_COLORS.textPrimary : "#FFF",
                       fontSize: "1.1rem",
                     }}
                   >
@@ -210,7 +224,11 @@ export const Testimonials: React.FC = () => {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: activeItem.accentColor,
+                      color: isLight
+                        ? activeItem.accentColor === "#00E5FF"
+                          ? "#0284C7"
+                          : activeItem.accentColor
+                        : activeItem.accentColor,
                       fontWeight: 600,
                       mt: 0.5,
                     }}
@@ -240,12 +258,16 @@ export const Testimonials: React.FC = () => {
               onClick={handlePrev}
               sx={{
                 pointerEvents: "auto",
-                bgcolor: "rgba(255, 255, 255, 0.08)",
-                color: "#FFF",
-                border: "1px solid rgba(255, 255, 255, 0.15)",
+                bgcolor: isLight
+                  ? "rgba(255, 255, 255, 0.85)"
+                  : "rgba(255, 255, 255, 0.08)",
+                color: isLight ? LIGHT_COLORS.textPrimary : "#FFF",
+                border: isLight
+                  ? "1px solid rgba(15, 23, 42, 0.12)"
+                  : "1px solid rgba(255, 255, 255, 0.15)",
                 backdropFilter: "blur(10px)",
                 "&:hover": {
-                  bgcolor: "rgba(255, 255, 255, 0.2)",
+                  bgcolor: isLight ? "#FFFFFF" : "rgba(255, 255, 255, 0.2)",
                   transform: "scale(1.1)",
                 },
                 transition: "all 0.3s ease",
@@ -258,12 +280,16 @@ export const Testimonials: React.FC = () => {
               onClick={handleNext}
               sx={{
                 pointerEvents: "auto",
-                bgcolor: "rgba(255, 255, 255, 0.08)",
-                color: "#FFF",
-                border: "1px solid rgba(255, 255, 255, 0.15)",
+                bgcolor: isLight
+                  ? "rgba(255, 255, 255, 0.85)"
+                  : "rgba(255, 255, 255, 0.08)",
+                color: isLight ? LIGHT_COLORS.textPrimary : "#FFF",
+                border: isLight
+                  ? "1px solid rgba(15, 23, 42, 0.12)"
+                  : "1px solid rgba(255, 255, 255, 0.15)",
                 backdropFilter: "blur(10px)",
                 "&:hover": {
-                  bgcolor: "rgba(255, 255, 255, 0.2)",
+                  bgcolor: isLight ? "#FFFFFF" : "rgba(255, 255, 255, 0.2)",
                   transform: "scale(1.1)",
                 },
                 transition: "all 0.3s ease",
@@ -280,7 +306,7 @@ export const Testimonials: React.FC = () => {
             display: "flex",
             justifyContent: "center",
             gap: 1.5,
-            mt: 5,
+            mt: 3,
           }}
         >
           {testimonials.map((item, index) => (
@@ -294,7 +320,9 @@ export const Testimonials: React.FC = () => {
                 backgroundColor:
                   currentIndex === index
                     ? item.accentColor
-                    : "rgba(255, 255, 255, 0.2)",
+                    : isLight
+                      ? "rgba(15, 23, 42, 0.16)"
+                      : "rgba(255, 255, 255, 0.2)",
                 cursor: "pointer",
                 transition: "all 0.4s ease",
               }}

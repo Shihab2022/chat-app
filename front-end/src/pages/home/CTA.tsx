@@ -1,47 +1,54 @@
 import React from "react";
-import { Box, Container, Paper, Typography, Button, Chip, Stack } from "@mui/material";
+import { Box, Container, Paper, Typography, Button, Stack } from "@mui/material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
-import LockRoundedIcon from "@mui/icons-material/LockRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import { COLORS, GRADIENTS, glassStyle, gradientTextStyle } from "../../styles";
+import {
+  COLORS,
+  LIGHT_COLORS,
+  GRADIENTS,
+  glassStyle,
+  lightGlassStyle,
+  gradientTextStyle,
+} from "../../styles";
 import { useNavigate } from "react-router-dom";
 import { tokenKey } from "../../constants/common";
-
-const PERKS = [
-  { label: "Real-time sockets", icon: <BoltRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Group chats & calls", icon: <GroupsRoundedIcon sx={{ fontSize: 15 }} /> },
-  { label: "Secure JWT auth", icon: <LockRoundedIcon sx={{ fontSize: 15 }} /> },
-];
+import { useHomeTheme } from "./HomeThemeContext";
 
 export const CTA: React.FC = () => {
   const navigate = useNavigate();
   const isAuthenticated = !!localStorage.getItem(tokenKey);
+  const { isLight } = useHomeTheme();
+  const palette = isLight ? LIGHT_COLORS : COLORS;
+
   return (
-    <Box sx={{ py: { xs: 8, md: 12 }, position: "relative", zIndex: 1 }}>
+    <Box sx={{ py: { xs: 6, md: 8 }, position: "relative", zIndex: 1 }}>
       <Container maxWidth="md">
         <Paper
           elevation={0}
           sx={{
-            ...glassStyle,
-            p: { xs: 5, md: 8 },
+            ...(isLight ? lightGlassStyle : glassStyle),
+            p: { xs: 4, md: 6 },
             textAlign: "center",
             position: "relative",
             overflow: "hidden",
-            background:
-              "radial-gradient(circle at center, rgba(124, 77, 255, 0.25) 0%, rgba(15, 23, 42, 0.8) 100%)",
-            border: "1px solid rgba(0, 229, 255, 0.3)",
-            boxShadow: "0 20px 60px rgba(124, 77, 255, 0.25)",
+            background: isLight
+              ? "radial-gradient(ellipse 85% 75% at 50% 0%, rgba(124, 77, 255, 0.12) 0%, transparent 65%), radial-gradient(ellipse 75% 60% at 85% 100%, rgba(14, 165, 233, 0.10) 0%, transparent 60%), linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 247, 255, 0.88) 100%)"
+              : "radial-gradient(ellipse 85% 75% at 50% 0%, rgba(124, 77, 255, 0.22) 0%, transparent 65%), radial-gradient(ellipse 75% 60% at 85% 100%, rgba(0, 229, 255, 0.14) 0%, transparent 60%), linear-gradient(160deg, rgba(14, 20, 40, 0.88) 0%, rgba(6, 9, 19, 0.92) 100%)",
+            border: isLight
+              ? "1px solid rgba(15, 23, 42, 0.09)"
+              : "1px solid rgba(255, 255, 255, 0.12)",
+            boxShadow: isLight
+              ? "0 24px 60px -12px rgba(15, 23, 42, 0.12), 0 0 40px rgba(124, 77, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95)"
+              : "0 24px 70px -12px rgba(2, 6, 23, 0.8), 0 0 40px rgba(124, 77, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
           }}
         >
           <Typography
             variant="h3"
             sx={{
               fontWeight: 800,
-              fontSize: { xs: "2rem", sm: "2.8rem" },
-              color: "#FFFFFF",
-              mb: 2,
+              fontSize: { xs: "1.9rem", sm: "2.5rem" },
+              color: palette.textPrimary,
+              mb: 1.5,
             }}
           >
             Ready to start{" "}
@@ -53,45 +60,15 @@ export const CTA: React.FC = () => {
           <Typography
             variant="body1"
             sx={{
-              color: COLORS.textSecondary,
-              maxWidth: "560px",
+              color: palette.textSecondary,
+              maxWidth: "480px",
               mx: "auto",
-              mb: 3,
-              fontSize: "1.1rem",
+              mb: 3.5,
+              fontSize: "1.02rem",
             }}
           >
-            Bring your chats, groups, calls and files into one modern workspace.
-            No credit card required — your first conversation is seconds away.
+            Your first conversation is seconds away.
           </Typography>
-
-          {/* Feature reassurance chips */}
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: 1,
-              mb: 4,
-            }}
-          >
-            {PERKS.map((perk) => (
-              <Chip
-                key={perk.label}
-                icon={perk.icon}
-                label={perk.label}
-                size="small"
-                sx={{
-                  color: "#E2E8F0",
-                  backgroundColor: "rgba(255, 255, 255, 0.05)",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  fontWeight: 600,
-                  fontSize: "0.78rem",
-                  "& .MuiChip-icon": { color: COLORS.secondary },
-                }}
-              />
-            ))}
-          </Stack>
 
           <Stack
             direction={{ xs: "column", sm: "row" }}
@@ -104,9 +81,9 @@ export const CTA: React.FC = () => {
               onClick={() => navigate(isAuthenticated ? "/chat" : "/SignUp")}
               endIcon={<ArrowForwardIcon />}
               sx={{
-                px: 5,
-                py: 1.8,
-                fontSize: "1.05rem",
+                px: 4.5,
+                py: 1.5,
+                fontSize: "1rem",
                 fontWeight: 700,
                 borderRadius: "12px",
                 textTransform: "none",
@@ -129,16 +106,20 @@ export const CTA: React.FC = () => {
                 startIcon={<LoginRoundedIcon />}
                 sx={{
                   px: 4,
-                  py: 1.8,
-                  fontSize: "1.05rem",
+                  py: 1.5,
+                  fontSize: "1rem",
                   fontWeight: 600,
                   borderRadius: "12px",
                   textTransform: "none",
-                  color: "#FFFFFF",
-                  borderColor: "rgba(255, 255, 255, 0.22)",
+                  color: palette.textPrimary,
+                  borderColor: isLight
+                    ? "rgba(15, 23, 42, 0.18)"
+                    : "rgba(255, 255, 255, 0.22)",
                   "&:hover": {
-                    borderColor: COLORS.secondary,
-                    backgroundColor: "rgba(0, 229, 255, 0.08)",
+                    borderColor: palette.secondary,
+                    backgroundColor: isLight
+                      ? "rgba(2, 132, 199, 0.08)"
+                      : "rgba(0, 229, 255, 0.08)",
                     transform: "scale(1.04)",
                   },
                 }}

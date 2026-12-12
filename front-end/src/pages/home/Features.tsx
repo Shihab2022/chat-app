@@ -8,8 +8,9 @@ import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import PublicIcon from "@mui/icons-material/Public";
 import CloudSyncIcon from "@mui/icons-material/CloudSync";
-import { COLORS } from "../../styles";
+import { COLORS, LIGHT_COLORS } from "../../styles";
 import { SectionTitle } from "../../components/SectionTitle";
+import { useHomeTheme } from "./HomeThemeContext";
 
 interface Feature {
   id: string;
@@ -66,6 +67,7 @@ const features: Feature[] = [
 export const Features: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const { isLight } = useHomeTheme();
 
   useEffect(() => {
     const observerOptions: IntersectionObserverInit = {
@@ -149,13 +151,20 @@ export const Features: React.FC = () => {
                           // Smooth linear gradient background transition
                           background: isActive
                             ? "linear-gradient(135deg, #7C3AED 0%, #4C1D95 100%)"
-                            : "linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%)",
+                            : isLight
+                              ? "linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 250, 255, 0.72) 100%)"
+                              : "linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%)",
+                          backdropFilter: isActive ? "none" : "blur(16px)",
                           border: isActive
                             ? "1px solid #A78BFA"
-                            : "1px solid rgba(255, 255, 255, 0.08)",
+                            : isLight
+                              ? "1px solid rgba(15, 23, 42, 0.08)"
+                              : "1px solid rgba(255, 255, 255, 0.08)",
                           boxShadow: isActive
                             ? "0 20px 50px rgba(124, 58, 237, 0.35)"
-                            : "0 10px 30px rgba(0, 0, 0, 0.2)",
+                            : isLight
+                              ? "0 12px 32px rgba(15, 23, 42, 0.06)"
+                              : "0 10px 30px rgba(0, 0, 0, 0.2)",
                           // Fluid transition delay effect for smooth state updates
                           transition:
                             "background 0.7s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.7s ease, box-shadow 0.7s ease, transform 0.5s ease",
@@ -178,12 +187,28 @@ export const Features: React.FC = () => {
                             alignItems: "center",
                             justifyContent: "center",
                             transition: "all 0.6s cubic-bezier(0.4, 0, 0.2, 1)",
-                            backgroundColor: isActive ? "#F59E0B" : "#1E293B",
-                            color: isActive ? "#FFFFFF" : "#94A3B8",
-                            border: `2px solid ${isActive ? "#FBBF24" : "rgba(255, 255, 255, 0.15)"}`,
+                            backgroundColor: isActive
+                              ? "#F59E0B"
+                              : isLight
+                                ? "#FFFFFF"
+                                : "#1E293B",
+                            color: isActive
+                              ? "#FFFFFF"
+                              : isLight
+                                ? LIGHT_COLORS.primary
+                                : "#94A3B8",
+                            border: `2px solid ${
+                              isActive
+                                ? "#FBBF24"
+                                : isLight
+                                  ? "rgba(15, 23, 42, 0.1)"
+                                  : "rgba(255, 255, 255, 0.15)"
+                            }`,
                             boxShadow: isActive
                               ? "0 10px 25px rgba(245, 158, 11, 0.45)"
-                              : "none",
+                              : isLight
+                                ? "0 6px 16px rgba(15, 23, 42, 0.08)"
+                                : "none",
                             zIndex: 3,
                           }}
                         >
@@ -194,7 +219,10 @@ export const Features: React.FC = () => {
                           variant="h6"
                           sx={{
                             fontWeight: 700,
-                            color: "#FFFFFF",
+                            color:
+                              isActive || !isLight
+                                ? "#FFFFFF"
+                                : LIGHT_COLORS.textPrimary,
                             mb: 1.5,
                             fontSize: "1.25rem",
                           }}
@@ -207,8 +235,9 @@ export const Features: React.FC = () => {
                           sx={{
                             color: isActive
                               ? "rgba(255, 255, 255, 0.9)"
-                              : COLORS.textSecondary ||
-                                "rgba(255, 255, 255, 0.6)",
+                              : isLight
+                                ? LIGHT_COLORS.textSecondary
+                                : COLORS.textSecondary,
                             lineHeight: 1.7,
                             fontSize: "0.95rem",
                             transition: "color 0.6s ease",
@@ -252,7 +281,11 @@ export const Features: React.FC = () => {
                             : "M 750, 0 C 750, 100 250, 100 250, 200"
                         }
                         fill="none"
-                        stroke="rgba(255, 255, 255, 0.12)"
+                        stroke={
+                          isLight
+                            ? "rgba(15, 23, 42, 0.14)"
+                            : "rgba(255, 255, 255, 0.12)"
+                        }
                         strokeWidth="2"
                         strokeDasharray="6 6"
                       />
