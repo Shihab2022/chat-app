@@ -38,6 +38,7 @@ import { tokenKey } from "../constants/common";
 
 const navItems = [
   { label: "Features", href: "#features" },
+  { label: "AI Features", href: "#ai-features" },
   { label: "Dashboard", href: "#dashboard" },
   { label: "How It Works", href: "#how-it-works" },
   { label: "Preview", href: "#preview" },

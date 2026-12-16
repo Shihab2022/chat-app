@@ -4,6 +4,7 @@ import { FloatingBlobs } from "../../components/FloatingBlobs";
 import { CTA } from "./CTA";
 import { DashboardShowcase } from "./DashboardShowcase";
 import { Features } from "./Features";
+import { AIFeaturesShowcase } from "./AIFeaturesShowcase";
 import { Footer } from "./Footer";
 import { HeroSection } from "./Hero";
 import { HowItWorks } from "./HowItWorks";
@@ -74,6 +75,14 @@ const HomePageContent = () => {
 
         <SectionDivider isLight={isLight} />
         <Features />
+
+        <SectionDivider
+          isLight={isLight}
+          accent={
+            isLight ? "rgba(109, 40, 217, 0.22)" : "rgba(124, 77, 255, 0.28)"
+          }
+        />
+        <AIFeaturesShowcase />
 
         {/* Soft localized aurora wash framing the interactive dashboard */}
         <Box

@@ -25,6 +25,9 @@ import VideocamRoundedIcon from "@mui/icons-material/VideocamRounded";
 import CallRoundedIcon from "@mui/icons-material/CallRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
 import DoneAllRoundedIcon from "@mui/icons-material/DoneAllRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
+import AutoFixHighRoundedIcon from "@mui/icons-material/AutoFixHighRounded";
 import {
   glassStyle,
   lightGlassStyle,
@@ -116,10 +119,10 @@ export const HeroSection: React.FC = () => {
                     fontSize: "0.82rem",
                   }}
                 >
-                  Chats, groups & calls — one workspace
+                  Chats, groups, calls &amp; built-in AI — one workspace
                 </Typography>
                 <Chip
-                  label="v2.0"
+                  label="AI"
                   size="small"
                   sx={{
                     height: 20,
@@ -163,12 +166,61 @@ export const HeroSection: React.FC = () => {
                   color: palette.textSecondary,
                   fontSize: { xs: "0.98rem", sm: "1.08rem" },
                   lineHeight: 1.6,
-                  mb: 3,
+                  mb: 2.25,
                 }}
               >
                 Real-time messaging, group channels, HD audio/video calls, and
-                media sharing in one fast workspace.
+                built-in AI—featuring live translation, unread thread summaries,
+                an @ai assistant, and tone rewriting in one fast workspace.
               </Typography>
+
+              {/* Quick AI Capability Pills */}
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 1,
+                  mb: 3,
+                }}
+              >
+                {[
+                  { label: "Live Translation", icon: <TranslateRoundedIcon sx={{ fontSize: 14 }} /> },
+                  { label: "Catch Me Up Summaries", icon: <AutoAwesomeRoundedIcon sx={{ fontSize: 14 }} /> },
+                  { label: "@ai Assistant", icon: <AutoAwesomeRoundedIcon sx={{ fontSize: 14 }} /> },
+                  { label: "Tone & Grammar Rewrite", icon: <AutoFixHighRoundedIcon sx={{ fontSize: 14 }} /> },
+                ].map((item) => (
+                  <Chip
+                    key={item.label}
+                    component="a"
+                    href="#ai-features"
+                    clickable
+                    size="small"
+                    icon={item.icon}
+                    label={item.label}
+                    sx={{
+                      fontSize: "0.74rem",
+                      fontWeight: 600,
+                      textDecoration: "none",
+                      color: isLight ? LIGHT_COLORS.textPrimary : "#E2E8F0",
+                      backgroundColor: isLight
+                        ? "rgba(255, 255, 255, 0.72)"
+                        : "rgba(255, 255, 255, 0.05)",
+                      border: isLight
+                        ? "1px solid rgba(15, 23, 42, 0.1)"
+                        : "1px solid rgba(255, 255, 255, 0.1)",
+                      "& .MuiChip-icon": {
+                        color: palette.secondary,
+                      },
+                      "&:hover": {
+                        borderColor: palette.primary,
+                        backgroundColor: isLight
+                          ? "rgba(109, 40, 217, 0.08)"
+                          : "rgba(124, 77, 255, 0.16)",
+                      },
+                    }}
+                  />
+                ))}
+              </Box>
 
               {/* Action Buttons */}
               <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
@@ -308,6 +360,8 @@ export const HeroSection: React.FC = () => {
 
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                     {[
+                      { label: "Catch Me Up", icon: <AutoAwesomeRoundedIcon fontSize="small" /> },
+                      { label: "Translate", icon: <TranslateRoundedIcon fontSize="small" /> },
                       { label: "Voice call", icon: <CallRoundedIcon fontSize="small" /> },
                       { label: "Video call", icon: <VideocamRoundedIcon fontSize="small" /> },
                       { label: "More", icon: <MoreVertRoundedIcon fontSize="small" /> },
@@ -424,6 +478,36 @@ export const HeroSection: React.FC = () => {
                       }}
                     >
                       <Typography variant="body2">Sure! Let's go 🎉</Typography>
+                      <Box
+                        sx={{
+                          mt: 0.7,
+                          pt: 0.6,
+                          borderTop: isLight
+                            ? "1px solid rgba(15, 23, 42, 0.08)"
+                            : "1px solid rgba(255, 255, 255, 0.1)",
+                        }}
+                      >
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 0.4,
+                            fontSize: "0.65rem",
+                            fontWeight: 700,
+                            color: palette.secondary,
+                          }}
+                        >
+                          <TranslateRoundedIcon sx={{ fontSize: 12 }} />
+                          EN → BN
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{ color: palette.textSecondary, fontSize: "0.75rem" }}
+                        >
+                          অবশ্যই! চলুন শুরু করি 🎉
+                        </Typography>
+                      </Box>
                     </Paper>
                     <Typography
                       variant="caption"
@@ -514,6 +598,15 @@ export const HeroSection: React.FC = () => {
                       },
                       endAdornment: (
                         <InputAdornment position="end">
+                          <Tooltip title="AI Rewrite & Tone" arrow>
+                            <IconButton
+                              size="small"
+                              sx={{ color: palette.primaryLight }}
+                            >
+                              <AutoFixHighRoundedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+
                           <IconButton
                             size="small"
                             sx={{ color: palette.textSecondary }}
