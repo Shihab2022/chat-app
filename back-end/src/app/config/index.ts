@@ -53,4 +53,8 @@ export default {
     // Maximum rows returned by GET /api/call/history (clamped 1-500).
     history_limit: Number(process.env.CALL_HISTORY_LIMIT) || 200,
   },
+  gemini: {
+    api_key: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY,
+    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  },
 };

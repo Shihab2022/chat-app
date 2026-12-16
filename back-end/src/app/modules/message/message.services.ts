@@ -355,6 +355,8 @@ const getUsersForSidebar = async (payload: any, currentUser?: any) => {
       COALESCE(cp.is_archived, false) AS is_archived,
       COALESCE(cp.is_pinned, false) AS is_pinned,
       COALESCE(cp.is_muted, false) AS is_muted,
+      COALESCE(cp.translation_enabled, false) AS translation_enabled,
+      COALESCE(cp.translation_target_lang, 'auto') AS translation_target_lang,
       (
         SELECT COUNT(*)::int
         FROM messages um
@@ -423,6 +425,8 @@ const getUsersForSidebar = async (payload: any, currentUser?: any) => {
     isArchived: row.is_archived,
     isPinned: row.is_pinned,
     isMuted: row.is_muted,
+    translationEnabled: Boolean(row.translation_enabled),
+    translationTargetLang: row.translation_target_lang || 'auto',
     unreadCount: row.unread_count || 0,
     lastMessage: row.message_id
       ? {
@@ -800,6 +804,8 @@ const listGroups = async (payload: any, currentUser?: any) => {
   const { rows } = await pool.query(
     `
       SELECT g.*,
+        COALESCE(cp.translation_enabled, false) AS translation_enabled,
+        COALESCE(cp.translation_target_lang, 'auto') AS translation_target_lang,
         json_agg(
           json_build_object(
             'id', u.id,
@@ -813,16 +819,22 @@ const listGroups = async (payload: any, currentUser?: any) => {
       FROM chat_groups g
       INNER JOIN group_members gm ON gm.group_id = g.id
       INNER JOIN users u ON u.id = gm.user_id
+      LEFT JOIN conversation_preferences cp
+        ON cp.user_id = $1 AND cp.group_id = g.id
       WHERE g.id IN (
         SELECT group_id FROM group_members WHERE user_id = $1
       )
-      GROUP BY g.id
+      GROUP BY g.id, cp.translation_enabled, cp.translation_target_lang
       ORDER BY g.created_at DESC
     `,
     [currentUserId],
   );
 
-  return rows;
+  return rows.map((row) => ({
+    ...row,
+    translationEnabled: Boolean(row.translation_enabled),
+    translationTargetLang: row.translation_target_lang || 'auto',
+  }));
 };
 
 const addGroupMember = async (payload: any, currentUser?: any) => {

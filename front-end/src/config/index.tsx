@@ -4,11 +4,17 @@ import InsertEmoticonIcon from "@mui/icons-material/InsertEmoticon";
 import ReplyAllIcon from "@mui/icons-material/ReplyAll";
 import DeleteIcon from "@mui/icons-material/Delete";
 import ReplyIcon from "@mui/icons-material/Reply";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 export const moreActionsConfig = [
   {
     id: 1,
     title: "Reply",
     icon: <ReplyIcon />,
+  },
+  {
+    id: 2,
+    title: "Translate",
+    icon: <TranslateRoundedIcon />,
   },
   {
     id: 34442,

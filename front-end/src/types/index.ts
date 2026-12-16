@@ -68,6 +68,20 @@ export type Reaction = {
   emoji: string;
   id: string;
 };
+export interface MessageTranslation {
+  translatedText: string;
+  sourceLang: string;
+  targetLang: string;
+  cached?: boolean;
+  loading?: boolean;
+  error?: string;
+}
+
+export interface ConversationTranslationPreference {
+  translationEnabled: boolean;
+  targetLang: string;
+}
+
 export type TConversationState = {
   messages: GroupedMessages;
   receiverId: string;
@@ -81,6 +95,9 @@ export type TConversationState = {
   editedMessage?: any;
   repliedMessage?: any;
   isRightSidebarOpen: boolean;
+  translationsByMessage: Record<string, Record<string, MessageTranslation>>;
+  activeTranslationByMessage: Record<string, string | null>;
+  conversationTranslationPrefs: Record<string, ConversationTranslationPreference>;
 };
 
 export type rightSideActionTypes = {

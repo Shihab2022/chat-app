@@ -16,6 +16,12 @@ import {
   DialogContent,
   Popover,
   CircularProgress,
+  Switch,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Chip,
 } from "@mui/material";
 import Picker from "@emoji-mart/react";
 import data from "@emoji-mart/data";
@@ -35,11 +41,13 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 import AutoFixHighRoundedIcon from "@mui/icons-material/AutoFixHighRounded";
 import PictureAsPdfRoundedIcon from "@mui/icons-material/PictureAsPdfRounded";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 
 import { CALL_ENABLED } from "../../constants/call";
 import { RootState } from "../../redux/store";
 import {
   SET_CONVERSATION,
+  SET_CONVERSATION_TRANSLATION_PREF,
   SET_RECEIVER_ID,
   SET_RIGHT_SIDEBAR_OPEN_STATUS,
   SET_REAL_TIME_CONVERSATION,
@@ -61,6 +69,17 @@ import {
   replyMessageAPI,
   uploadMessageAttachmentAPI,
 } from "../../services/message";
+import {
+  getTranslationPreferenceAPI,
+  translateMessageAPI,
+  updateTranslationPreferenceAPI,
+} from "../../services/ai";
+import {
+  TRANSLATION_LANGUAGES,
+  getConversationPrefKey,
+  getLanguageLabel,
+  resolveEffectiveTargetLang,
+} from "../../utils/translation";
 import { unblockUserAPI } from "../../services/auth";
 import {
   PURPLE_PRIMARY,
@@ -107,9 +126,14 @@ export const ActiveChatView: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { receiverId, messages = {}, isRightSidebarOpen, editedMessage, repliedMessage } = useSelector(
-    (state: RootState) => state.message
-  );
+  const {
+    receiverId,
+    messages = {},
+    isRightSidebarOpen,
+    editedMessage,
+    repliedMessage,
+    conversationTranslationPrefs = {},
+  } = useSelector((state: RootState) => state.message);
   const { allUsers = [], activeUsers = [], loginUser } = useSelector(
     (state: RootState) => state.auth
   );
@@ -120,6 +144,10 @@ export const ActiveChatView: React.FC = () => {
 
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [emojiAnchorEl, setEmojiAnchorEl] = useState<HTMLElement | null>(null);
+  const [translateAnchorEl, setTranslateAnchorEl] = useState<HTMLElement | null>(null);
+  const [isSavingTranslationPref, setIsSavingTranslationPref] = useState(false);
+  const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
+  const [draftOriginalBeforeTranslate, setDraftOriginalBeforeTranslate] = useState<string | null>(null);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -145,6 +173,144 @@ export const ActiveChatView: React.FC = () => {
   const isOnline = activeChat?.isOnline || activeUsers.includes(String(activeChat?.id));
   const myId = loginUser?.id || "my-user";
   const isBlocked = !activeChat?.isGroup && Boolean(activeChat?.is_blocked || activeChat?.isBlocked);
+  const prefKey = getConversationPrefKey(receiverId, Boolean(activeChat?.isGroup));
+  const translationPref = conversationTranslationPrefs[prefKey] ?? {
+    translationEnabled: Boolean(activeChat?.translationEnabled),
+    targetLang: activeChat?.translationTargetLang || "auto",
+  };
+
+  const activeChatExists = Boolean(activeChat);
+  const activeChatIsGroup = Boolean(activeChat?.isGroup);
+  const activeChatInitialTranslationEnabled = Boolean(activeChat?.translationEnabled);
+  const activeChatInitialTargetLang = activeChat?.translationTargetLang || "auto";
+
+  useEffect(() => {
+    if (!receiverId || !loginUser?.id || !activeChatExists) return;
+    let cancelled = false;
+
+    const currentPrefKey = getConversationPrefKey(receiverId, activeChatIsGroup);
+    dispatch(
+      SET_CONVERSATION_TRANSLATION_PREF({
+        key: currentPrefKey,
+        translationEnabled: activeChatInitialTranslationEnabled,
+        targetLang: activeChatInitialTargetLang,
+      }),
+    );
+
+    const params = activeChatIsGroup
+      ? { groupId: receiverId }
+      : { peerId: receiverId };
+
+    getTranslationPreferenceAPI(params)
+      .then((res) => {
+        if (cancelled || !res?.success || !res.data) return;
+        dispatch(
+          SET_CONVERSATION_TRANSLATION_PREF({
+            key: currentPrefKey,
+            translationEnabled: Boolean(res.data.translationEnabled),
+            targetLang: res.data.targetLang || "auto",
+          }),
+        );
+      })
+      .catch(() => {
+        // Keep hydrated preference from sidebar on transient failure
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    receiverId,
+    loginUser?.id,
+    activeChatExists,
+    activeChatIsGroup,
+    activeChatInitialTranslationEnabled,
+    activeChatInitialTargetLang,
+    dispatch,
+  ]);
+
+  const handleSaveTranslationPreference = async (
+    nextEnabled: boolean,
+    nextTargetLang: string,
+  ) => {
+    if (!receiverId || !activeChat) return;
+    const currentPrefKey = getConversationPrefKey(receiverId, Boolean(activeChat.isGroup));
+    const prevPref = translationPref;
+
+    dispatch(
+      SET_CONVERSATION_TRANSLATION_PREF({
+        key: currentPrefKey,
+        translationEnabled: nextEnabled,
+        targetLang: nextTargetLang,
+      }),
+    );
+    setIsSavingTranslationPref(true);
+    try {
+      const payload = activeChat.isGroup
+        ? { groupId: receiverId, translationEnabled: nextEnabled, targetLang: nextTargetLang }
+        : { peerId: receiverId, translationEnabled: nextEnabled, targetLang: nextTargetLang };
+      const res = await updateTranslationPreferenceAPI(payload);
+      if (res?.success && res.data) {
+        dispatch(
+          SET_CONVERSATION_TRANSLATION_PREF({
+            key: currentPrefKey,
+            translationEnabled: Boolean(res.data.translationEnabled),
+            targetLang: res.data.targetLang || nextTargetLang,
+          }),
+        );
+        dispatch(
+          SET_ALL_USERS(
+            allUsers.map((u: TUser) =>
+              String(u.id) === String(receiverId)
+                ? {
+                    ...u,
+                    translationEnabled: Boolean(res.data.translationEnabled),
+                    translationTargetLang: res.data.targetLang || nextTargetLang,
+                  }
+                : u,
+            ),
+          ),
+        );
+        showToast(
+          SUCCESS,
+          res.data.translationEnabled
+            ? `Auto-translate enabled (${getLanguageLabel(res.data.targetLang)})`
+            : "Auto-translate disabled",
+        );
+      } else {
+        dispatch(SET_CONVERSATION_TRANSLATION_PREF({ key: currentPrefKey, ...prevPref }));
+        showToast(FAILED, res?.message || "Failed to update translation setting");
+      }
+    } catch {
+      dispatch(SET_CONVERSATION_TRANSLATION_PREF({ key: currentPrefKey, ...prevPref }));
+      showToast(FAILED, "Failed to update translation setting");
+    } finally {
+      setIsSavingTranslationPref(false);
+    }
+  };
+
+  const handleTranslateDraft = async () => {
+    const trimmed = (inputMessage || "").trim();
+    if (!trimmed || isTranslatingDraft) return;
+    setIsTranslatingDraft(true);
+    try {
+      const targetLang = resolveEffectiveTargetLang(
+        trimmed,
+        translationPref.targetLang,
+      );
+      const res = await translateMessageAPI({ text: trimmed, targetLang });
+      if (res?.success && res.data?.translatedText) {
+        setDraftOriginalBeforeTranslate(inputMessage);
+        handleInputChange(res.data.translatedText);
+      } else {
+        showToast(FAILED, res?.message || "Failed to translate draft");
+      }
+    } catch {
+      showToast(FAILED, "Failed to translate draft");
+    } finally {
+      setIsTranslatingDraft(false);
+    }
+  };
 
   const handleUnblockActiveChat = async () => {
     if (!activeChat?.id) return;
@@ -266,6 +432,7 @@ export const ActiveChatView: React.FC = () => {
 
     const textToSend = inputMessage.trim();
     handleInputChange("");
+    setDraftOriginalBeforeTranslate(null);
     stopTypingEvent();
     setIsSending(true);
 
@@ -534,6 +701,129 @@ export const ActiveChatView: React.FC = () => {
 
         {/* Right Header Action Icons */}
         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+          <Tooltip
+            title={
+              translationPref.translationEnabled
+                ? `Auto-translate on (${getLanguageLabel(translationPref.targetLang)})`
+                : "Message Translation"
+            }
+            arrow
+          >
+            <IconButton
+              size="small"
+              onClick={(e) => setTranslateAnchorEl(e.currentTarget)}
+              sx={{
+                color: translationPref.translationEnabled
+                  ? PURPLE_PRIMARY
+                  : theme.palette.text.secondary,
+                backgroundColor: translationPref.translationEnabled
+                  ? alpha(PURPLE_PRIMARY, 0.12)
+                  : "transparent",
+              }}
+            >
+              <TranslateRoundedIcon sx={{ fontSize: 20 }} />
+            </IconButton>
+          </Tooltip>
+
+          <Popover
+            open={Boolean(translateAnchorEl)}
+            anchorEl={translateAnchorEl}
+            onClose={() => setTranslateAnchorEl(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+            slotProps={{
+              paper: {
+                sx: {
+                  width: 300,
+                  p: 2,
+                  borderRadius: "14px",
+                  border: `1px solid ${theme.palette.divider}`,
+                  boxShadow: "0 14px 36px rgba(0,0,0,0.16)",
+                },
+              },
+            }}
+          >
+            <Stack spacing={1.5}>
+              <Stack
+                direction="row"
+                sx={{ alignItems: "center", justifyContent: "space-between" }}
+              >
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                  <TranslateRoundedIcon sx={{ fontSize: 18, color: PURPLE_PRIMARY }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    Real-Time Translation
+                  </Typography>
+                </Stack>
+                <Chip
+                  label="Gemini AI"
+                  size="small"
+                  sx={{
+                    height: 20,
+                    fontSize: "0.65rem",
+                    fontWeight: 700,
+                    backgroundColor: alpha(PURPLE_PRIMARY, 0.12),
+                    color: PURPLE_PRIMARY,
+                  }}
+                />
+              </Stack>
+
+              <Stack
+                direction="row"
+                sx={{
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  py: 0.5,
+                }}
+              >
+                <Box sx={{ pr: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: "0.82rem" }}>
+                    Auto-translate incoming
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                    Saved per conversation
+                  </Typography>
+                </Box>
+                <Switch
+                  size="small"
+                  checked={translationPref.translationEnabled}
+                  disabled={isSavingTranslationPref}
+                  onChange={(e) =>
+                    void handleSaveTranslationPreference(
+                      e.target.checked,
+                      translationPref.targetLang,
+                    )
+                  }
+                />
+              </Stack>
+
+              <FormControl fullWidth size="small">
+                <InputLabel id="conv-translation-lang-label">Target Language</InputLabel>
+                <Select
+                  labelId="conv-translation-lang-label"
+                  label="Target Language"
+                  value={translationPref.targetLang || "auto"}
+                  disabled={isSavingTranslationPref}
+                  onChange={(e) =>
+                    void handleSaveTranslationPreference(
+                      translationPref.translationEnabled,
+                      String(e.target.value),
+                    )
+                  }
+                >
+                  {TRANSLATION_LANGUAGES.map((lang) => (
+                    <MenuItem key={lang.code} value={lang.code}>
+                      {lang.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <Typography variant="caption" sx={{ color: theme.palette.text.secondary, lineHeight: 1.35 }}>
+                Auto mode detects Bangla text and translates English ↔ Bangla. You can also translate any message bubble or composer draft on demand.
+              </Typography>
+            </Stack>
+          </Popover>
+
           <Tooltip title="Search in Chat" arrow>
             <IconButton size="small" sx={{ color: theme.palette.text.secondary }}>
               <SearchRoundedIcon sx={{ fontSize: 20 }} />
@@ -585,6 +875,39 @@ export const ActiveChatView: React.FC = () => {
           </IconButton>
         </Stack>
       </Box>
+
+      {/* ── Auto-Translate Active Banner ── */}
+      {translationPref.translationEnabled && (
+        <Box
+          sx={{
+            px: 2.5,
+            py: 0.85,
+            backgroundColor: theme.palette.mode === "dark" ? alpha(PURPLE_PRIMARY, 0.1) : alpha(PURPLE_PRIMARY, 0.04),
+            borderBottom: `1px solid ${theme.palette.divider}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <TranslateRoundedIcon sx={{ color: PURPLE_PRIMARY, fontSize: 17 }} />
+            <Typography variant="caption" sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>
+              Real-time Gemini translation active · {getLanguageLabel(translationPref.targetLang)}
+            </Typography>
+          </Box>
+          <Button
+            size="small"
+            onClick={() =>
+              void handleSaveTranslationPreference(false, translationPref.targetLang)
+            }
+            disabled={isSavingTranslationPref}
+            sx={{ fontSize: "0.7rem", fontWeight: 600, py: 0.2, minWidth: 0, color: PURPLE_PRIMARY }}
+          >
+            Turn off
+          </Button>
+        </Box>
+      )}
 
       {/* ── Disappearing Messages Banner matching PDF Page 2 ── */}
       {disappearingMessages !== "off" && (
@@ -825,6 +1148,25 @@ export const ActiveChatView: React.FC = () => {
           </Box>
         </Popover>
 
+        {draftOriginalBeforeTranslate !== null && !isBlocked && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, px: 1.25, py: 0.5, borderRadius: 2, backgroundColor: alpha(PURPLE_PRIMARY, 0.08), color: theme.palette.text.secondary }}>
+            <TranslateRoundedIcon sx={{ fontSize: 16, color: PURPLE_PRIMARY }} />
+            <Typography variant="caption" sx={{ flex: 1 }} noWrap>
+              Draft translated with Gemini AI
+            </Typography>
+            <Button
+              size="small"
+              onClick={() => {
+                handleInputChange(draftOriginalBeforeTranslate);
+                setDraftOriginalBeforeTranslate(null);
+              }}
+              sx={{ minWidth: 0, px: 0.75, fontSize: "0.7rem", color: PURPLE_PRIMARY }}
+            >
+              Undo
+            </Button>
+          </Box>
+        )}
+
         {writingSuggestion && !isBlocked && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, px: 1.25, py: 0.6, borderRadius: 2, backgroundColor: alpha(PURPLE_PRIMARY, 0.08), color: theme.palette.text.secondary }}>
             <AutoFixHighRoundedIcon sx={{ fontSize: 17, color: PURPLE_PRIMARY }} />
@@ -929,6 +1271,7 @@ export const ActiveChatView: React.FC = () => {
             placeholder={isBlocked ? "Unblock contact to send message" : "Type Your Message"}
             value={inputMessage}
             onChange={(e) => {
+              setDraftOriginalBeforeTranslate(null);
               handleInputChange(e.target.value);
               smart.handleChange(
                 e.target.value,
@@ -953,6 +1296,31 @@ export const ActiveChatView: React.FC = () => {
               color: theme.palette.text.primary,
             }}
           />
+
+          {/* Translate draft button */}
+          {Boolean(inputMessage?.trim()) && !isBlocked && (
+            <Tooltip
+              title={`Translate draft (${getLanguageLabel(
+                resolveEffectiveTargetLang(inputMessage || "", translationPref.targetLang),
+              )})`}
+              arrow
+            >
+              <span>
+                <IconButton
+                  size="small"
+                  onClick={() => void handleTranslateDraft()}
+                  disabled={isTranslatingDraft || isSending}
+                  sx={{ color: PURPLE_PRIMARY }}
+                >
+                  {isTranslatingDraft ? (
+                    <CircularProgress size={16} />
+                  ) : (
+                    <TranslateRoundedIcon sx={{ fontSize: 19 }} />
+                  )}
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
 
           {/* Attachment button */}
           <IconButton

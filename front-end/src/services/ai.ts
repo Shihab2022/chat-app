@@ -1,0 +1,51 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { httpMethod } from "../constants/common";
+import { apiHandler } from "./instances";
+
+export interface TranslateMessageRequest {
+  text?: string;
+  messageId?: string | number;
+  targetLang?: string;
+}
+
+export interface TranslationPreferenceRequest {
+  peerId?: string | number;
+  groupId?: string | number;
+  translationEnabled?: boolean;
+  targetLang?: string;
+}
+
+export const translateMessageAPI = async (params: TranslateMessageRequest) => {
+  return apiHandler({
+    baseURL: import.meta.env.VITE_BASE_API_URL,
+    path: "/ai/translate",
+    axiosMethod: httpMethod.POST,
+    formData: false,
+    params,
+  });
+};
+
+export const getTranslationPreferenceAPI = async (params: {
+  peerId?: string | number;
+  groupId?: string | number;
+}) => {
+  return apiHandler({
+    baseURL: import.meta.env.VITE_BASE_API_URL,
+    path: "/ai/translation-preference",
+    axiosMethod: httpMethod.GET,
+    formData: false,
+    params,
+  });
+};
+
+export const updateTranslationPreferenceAPI = async (
+  params: TranslationPreferenceRequest,
+) => {
+  return apiHandler({
+    baseURL: import.meta.env.VITE_BASE_API_URL,
+    path: "/ai/translation-preference",
+    axiosMethod: httpMethod.PUT,
+    formData: false,
+    params,
+  });
+};

@@ -12,6 +12,7 @@ import DeleteConformations from "./deleteConformations";
 import { moreActionsConfig, moreActionsConfigMyActions } from "../../config";
 import ForwardMessage from "./forwardMessage";
 import { PURPLE_PRIMARY } from "../../theme";
+import { toggleOrTranslateMessage } from "../../utils/translation";
 
 const CCard = ({ c, handleClick }: any) => {
   const { icon, title } = c;
@@ -65,7 +66,13 @@ export default function MoreActions({
   setIconAnchorEl,
 }: any) {
   const theme = useTheme();
-  const { loginUser } = useSelector((state: RootState) => state?.auth);
+  const { loginUser, allUsers = [] } = useSelector((state: RootState) => state?.auth);
+  const {
+    receiverId,
+    conversationTranslationPrefs = {},
+    translationsByMessage = {},
+    activeTranslationByMessage = {},
+  } = useSelector((state: RootState) => state?.message);
   const { id: myId } = loginUser;
   const dispatch = useDispatch();
   const [deleteConformationMenuOpen, setDeleteConformationMenuOpen] =
@@ -76,12 +83,29 @@ export default function MoreActions({
     setMoreActionOpen(false);
   };
 
+  const handleTranslate = () => {
+    toggleOrTranslateMessage({
+      dispatch,
+      messageId: String(mess?.id || ""),
+      text: mess?.text || "",
+      receiverId,
+      allUsers,
+      conversationTranslationPrefs,
+      translationsByMessage,
+      activeTranslationByMessage,
+    });
+  };
+
   const handleClick = (v: any) => {
     switch (v) {
       case "React":
         setIconAnchorEl(moreAnchorEl);
         setIconMenuOpen(true);
         setMoreActionOpen(false);
+        break;
+      case "Translate":
+        handleTranslate();
+        handleClose();
         break;
       case "Edit":
         dispatch(SET_EDITED_MESSAGE(mess));
@@ -147,9 +171,11 @@ export default function MoreActions({
         {(String(mess?.sender_id) === String(myId)
           ? moreActionsConfigMyActions
           : moreActionsConfig
-        ).map((c) => (
-          <CCard key={c.title} c={c} handleClick={handleClick} />
-        ))}
+        )
+          .filter((c) => c.title !== "Translate" || Boolean(mess?.text?.trim()))
+          .map((c) => (
+            <CCard key={c.title} c={c} handleClick={handleClick} />
+          ))}
       </Menu>
 
       <DeleteConformations

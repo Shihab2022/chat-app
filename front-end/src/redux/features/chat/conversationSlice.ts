@@ -20,6 +20,9 @@ const initialState: TConversationState = {
   editedMessage: {},
   repliedMessage: {},
   isRightSidebarOpen: false,
+  translationsByMessage: {},
+  activeTranslationByMessage: {},
+  conversationTranslationPrefs: {},
 };
 const conversationSlice = createSlice({
   name: "message",
@@ -85,6 +88,11 @@ const conversationSlice = createSlice({
         state.messages as Record<string, any[]>,
       ) as GroupedMessages;
       state.editedMessage = {};
+      if (action.payload?.id) {
+        const msgId = String(action.payload.id);
+        delete state.translationsByMessage[msgId];
+        delete state.activeTranslationByMessage[msgId];
+      }
     },
     DELETE_MESSAGE: (state, action) => {
       state.messages = formateMessageAndUpdate(
@@ -126,6 +134,66 @@ const conversationSlice = createSlice({
         }
       }
     },
+    SET_CONVERSATION_TRANSLATION_PREF: (state, action) => {
+      const { key, translationEnabled, targetLang } = action.payload;
+      if (!key) return;
+      state.conversationTranslationPrefs[key] = {
+        translationEnabled: Boolean(translationEnabled),
+        targetLang: targetLang || "auto",
+      };
+    },
+    SET_MESSAGE_TRANSLATION_LOADING: (state, action) => {
+      const { messageId, targetLang } = action.payload;
+      const id = String(messageId);
+      if (!state.translationsByMessage[id]) {
+        state.translationsByMessage[id] = {};
+      }
+      const prev = state.translationsByMessage[id][targetLang];
+      state.translationsByMessage[id][targetLang] = {
+        translatedText: prev?.translatedText || "",
+        sourceLang: prev?.sourceLang || "",
+        targetLang,
+        loading: true,
+        error: undefined,
+      };
+      state.activeTranslationByMessage[id] = targetLang;
+    },
+    SET_MESSAGE_TRANSLATION_SUCCESS: (state, action) => {
+      const { messageId, targetLang, sourceLang, translatedText, cached } =
+        action.payload;
+      const id = String(messageId);
+      if (!state.translationsByMessage[id]) {
+        state.translationsByMessage[id] = {};
+      }
+      state.translationsByMessage[id][targetLang] = {
+        translatedText,
+        sourceLang,
+        targetLang,
+        cached: Boolean(cached),
+        loading: false,
+        error: undefined,
+      };
+      state.activeTranslationByMessage[id] = targetLang;
+    },
+    SET_MESSAGE_TRANSLATION_ERROR: (state, action) => {
+      const { messageId, targetLang, error } = action.payload;
+      const id = String(messageId);
+      if (!state.translationsByMessage[id]) {
+        state.translationsByMessage[id] = {};
+      }
+      state.translationsByMessage[id][targetLang] = {
+        translatedText: "",
+        sourceLang: "",
+        targetLang,
+        loading: false,
+        error: error || "Translation failed",
+      };
+      state.activeTranslationByMessage[id] = targetLang;
+    },
+    SET_ACTIVE_MESSAGE_TRANSLATION: (state, action) => {
+      const { messageId, targetLang } = action.payload;
+      state.activeTranslationByMessage[String(messageId)] = targetLang ?? null;
+    },
   },
 });
 
@@ -147,5 +215,10 @@ export const {
   SET_REPLIED_MESSAGE,
   SET_RIGHT_SIDEBAR_OPEN_STATUS,
   SET_MESSAGE_SEEN_UPDATE,
+  SET_CONVERSATION_TRANSLATION_PREF,
+  SET_MESSAGE_TRANSLATION_LOADING,
+  SET_MESSAGE_TRANSLATION_SUCCESS,
+  SET_MESSAGE_TRANSLATION_ERROR,
+  SET_ACTIVE_MESSAGE_TRANSLATION,
 } = conversationSlice.actions;
 export default conversationSlice.reducer;

@@ -7,6 +7,7 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import InsertEmoticonIcon from "@mui/icons-material/InsertEmoticon";
 import ReplyIcon from "@mui/icons-material/Reply";
 import AddIcon from "@mui/icons-material/Add";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 
 import { RootState } from "../../redux/store";
 import { TMessage } from "../../types";
@@ -20,6 +21,7 @@ import {
 } from "../../redux/features/chat/conversationSlice";
 import { addEmoji } from "../../services/message";
 import MoreActions from "./moreAction";
+import { toggleOrTranslateMessage } from "../../utils/translation";
 
 const QUICK_EMOJIS = ["❤️", "👍", "😂", "😥", "🤲"];
 
@@ -32,9 +34,14 @@ const MessageIcons = ({ mess, myId }: MessageIconsProps) => {
   const theme = useTheme();
   const dispatch = useDispatch();
 
-  const { isEmojiOpen, receiverId } = useSelector(
-    (state: RootState) => state?.message,
-  );
+  const {
+    isEmojiOpen,
+    receiverId,
+    conversationTranslationPrefs = {},
+    translationsByMessage = {},
+    activeTranslationByMessage = {},
+  } = useSelector((state: RootState) => state?.message);
+  const { allUsers = [] } = useSelector((state: RootState) => state?.auth);
 
   const [iconAnchorEl, setIconAnchorEl] = useState<null | HTMLElement>(null);
   const [moreAnchorEl, setMoreActionAnchorEl] = useState<null | HTMLElement>(
@@ -43,6 +50,23 @@ const MessageIcons = ({ mess, myId }: MessageIconsProps) => {
 
   const isIconMenuOpen = Boolean(iconAnchorEl);
   const moreActionOpen = Boolean(moreAnchorEl);
+
+  const canTranslate =
+    Boolean(mess?.text?.trim()) && !String(mess?.id || "").startsWith("local-");
+
+  const handleQuickTranslate = () => {
+    if (!canTranslate || !mess?.text) return;
+    toggleOrTranslateMessage({
+      dispatch,
+      messageId: String(mess.id),
+      text: mess.text,
+      receiverId,
+      allUsers,
+      conversationTranslationPrefs,
+      translationsByMessage,
+      activeTranslationByMessage,
+    });
+  };
 
   const handleEmoji = async (emoji: string) => {
     if (!mess?.id || String(mess.id).startsWith("local-")) return;
@@ -95,6 +119,27 @@ const MessageIcons = ({ mess, myId }: MessageIconsProps) => {
             <ReplyIcon fontSize="small" />
           </IconButton>
         </Tooltip>
+
+        {canTranslate && (
+          <Tooltip
+            title={
+              activeTranslationByMessage[String(mess.id)]
+                ? "Hide translation"
+                : "Translate message"
+            }
+          >
+            <IconButton size="small" onClick={handleQuickTranslate}>
+              <TranslateRoundedIcon
+                fontSize="small"
+                color={
+                  activeTranslationByMessage[String(mess.id)]
+                    ? "primary"
+                    : "inherit"
+                }
+              />
+            </IconButton>
+          </Tooltip>
+        )}
 
         <Divider orientation="vertical" flexItem sx={{ my: 0.6, mx: 0.25 }} />
 

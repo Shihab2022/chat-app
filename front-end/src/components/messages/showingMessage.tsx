@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
   Paper,
@@ -10,6 +10,8 @@ import {
   Link,
   Dialog,
   DialogContent,
+  CircularProgress,
+  IconButton,
 } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
 import DoneIcon from "@mui/icons-material/Done";
@@ -19,6 +21,8 @@ import PictureAsPdfRoundedIcon from "@mui/icons-material/PictureAsPdfRounded";
 import FileDownloadRoundedIcon from "@mui/icons-material/FileDownloadRounded";
 import LanguageRoundedIcon from "@mui/icons-material/LanguageRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 
 import { RootState } from "../../redux/store";
 import { TMessage, TUser } from "../../types";
@@ -28,6 +32,13 @@ import MessageIcons from "./messageIcons";
 import ShowingEmoji from "./showingEmoji";
 import { ImgViewer } from "../imgViewer";
 import { emitMessageSeen } from "../../utils/socketService";
+import { SET_ACTIVE_MESSAGE_TRANSLATION } from "../../redux/features/chat/conversationSlice";
+import {
+  getConversationPrefKey,
+  getLanguageShortLabel,
+  requestMessageTranslation,
+  resolveEffectiveTargetLang,
+} from "../../utils/translation";
 
 interface ShowingMessageProps {
   mess: TMessage;
@@ -75,6 +86,7 @@ const getLinkDetails = (url: string) => {
 
 export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => {
   const theme = useTheme();
+  const dispatch = useDispatch();
   const {
     text,
     sender_id,
@@ -96,7 +108,13 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const { loginUser, allUsers = [] } = useSelector((state: RootState) => state?.auth);
-  const { messages = {}, receiverId } = useSelector((state: RootState) => state?.message);
+  const {
+    messages = {},
+    receiverId,
+    translationsByMessage = {},
+    activeTranslationByMessage = {},
+    conversationTranslationPrefs = {},
+  } = useSelector((state: RootState) => state?.message);
   const myId = String(loginUser?.id || "");
   const isOwn = String(sender_id) === myId;
   const time = formatTimes(created_at);
@@ -106,6 +124,32 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
   const activeChat = allUsers.find((u: TUser) => String(u.id) === String(receiverId));
   const isGroupChat = !!activeChat?.isGroup;
   const senderName = isGroupChat && !isOwn ? userInfo?.name || "Member" : "";
+
+  const msgId = String(mess.id || "");
+  const prefKey = getConversationPrefKey(receiverId, isGroupChat);
+  const convPref = conversationTranslationPrefs[prefKey] ?? {
+    translationEnabled: Boolean(activeChat?.translationEnabled),
+    targetLang: activeChat?.translationTargetLang || "auto",
+  };
+  const sharedUrl = !image && !file ? getFirstUrl(text) : undefined;
+  const linkDetails = sharedUrl ? getLinkDetails(sharedUrl) : undefined;
+  const isTranslatableText = Boolean(
+    text && text.trim() && text !== sharedUrl && !isDeleted && !pending && !msgId.startsWith("local-"),
+  );
+  const effectiveTargetLang = resolveEffectiveTargetLang(
+    text || "",
+    convPref.targetLang,
+  );
+  const messageTranslations = translationsByMessage[msgId];
+  const existingTargetTranslation = messageTranslations?.[effectiveTargetLang];
+  const activeLang = activeTranslationByMessage[msgId];
+  const activeTranslation = activeLang ? messageTranslations?.[activeLang] : undefined;
+  const cachedFallbackLang =
+    existingTargetTranslation?.translatedText
+      ? effectiveTargetLang
+      : Object.keys(messageTranslations || {}).find(
+          (lang) => Boolean(messageTranslations?.[lang]?.translatedText),
+        );
 
   // Replied message details
   const repliedMessage = resolvedReplyId
@@ -117,6 +161,43 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
   const replyUser = repliedMessage
     ? allUsers.find((user: TUser) => String(user.id) === String(repliedMessage.sender_id))
     : undefined;
+
+  // Automatic real-time translation when enabled for the active conversation
+  useEffect(() => {
+    if (!convPref.translationEnabled || isOwn || !isTranslatableText || !text) {
+      return;
+    }
+
+    if (existingTargetTranslation) {
+      if (existingTargetTranslation.translatedText && activeLang === undefined) {
+        dispatch(
+          SET_ACTIVE_MESSAGE_TRANSLATION({
+            messageId: msgId,
+            targetLang: effectiveTargetLang,
+          }),
+        );
+      }
+      return;
+    }
+
+    void requestMessageTranslation({
+      dispatch,
+      messageId: msgId,
+      text,
+      preferredTargetLang: convPref.targetLang,
+    });
+  }, [
+    convPref.translationEnabled,
+    convPref.targetLang,
+    isOwn,
+    isTranslatableText,
+    text,
+    effectiveTargetLang,
+    existingTargetTranslation,
+    activeLang,
+    msgId,
+    dispatch,
+  ]);
 
   // Automatic seen observer
   useEffect(() => {
@@ -186,8 +267,6 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
 
   const bubbleRadius = isOwn ? "16px 16px 4px 16px" : "16px 16px 16px 4px";
   const hasReactions = mess?.reactions && mess.reactions.length > 0;
-  const sharedUrl = !image && !file ? getFirstUrl(text) : undefined;
-  const linkDetails = sharedUrl ? getLinkDetails(sharedUrl) : undefined;
 
   return (
     <Stack
@@ -465,6 +544,175 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
                 >
                   {text}
                 </Typography>
+              )}
+
+              {/* Gemini AI Translated Text Block */}
+              {activeTranslation && isTranslatableText && (
+                <Box
+                  sx={{
+                    mt: 0.75,
+                    pt: 0.65,
+                    borderTop: `1px solid ${
+                      isOwn ? alpha("#FFFFFF", 0.22) : alpha(theme.palette.divider, 0.9)
+                    }`,
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={0.5}
+                    sx={{
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      mb: 0.35,
+                    }}
+                  >
+                    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                      <TranslateRoundedIcon
+                        sx={{
+                          fontSize: 13,
+                          color: isOwn ? alpha("#FFFFFF", 0.8) : PURPLE_PRIMARY,
+                        }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontSize: "0.66rem",
+                          fontWeight: 700,
+                          letterSpacing: 0.2,
+                          color: isOwn ? alpha("#FFFFFF", 0.85) : PURPLE_PRIMARY,
+                        }}
+                      >
+                        {activeTranslation.loading
+                          ? "Translating..."
+                          : activeTranslation.error
+                          ? "Translation error"
+                          : `${getLanguageShortLabel(activeTranslation.sourceLang)} → ${getLanguageShortLabel(
+                              activeTranslation.targetLang,
+                            )}`}
+                      </Typography>
+                    </Stack>
+
+                    <Tooltip title="Hide translation">
+                      <IconButton
+                        size="small"
+                        aria-label="Hide translation"
+                        onClick={() =>
+                          dispatch(
+                            SET_ACTIVE_MESSAGE_TRANSLATION({
+                              messageId: msgId,
+                              targetLang: null,
+                            }),
+                          )
+                        }
+                        sx={{
+                          p: 0.2,
+                          color: isOwn
+                            ? alpha("#FFFFFF", 0.75)
+                            : theme.palette.text.secondary,
+                        }}
+                      >
+                        <CloseRoundedIcon sx={{ fontSize: 13 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Stack>
+
+                  {activeTranslation.loading ? (
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", py: 0.25 }}>
+                      <CircularProgress
+                        size={12}
+                        sx={{ color: isOwn ? "#FFFFFF" : PURPLE_PRIMARY }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontSize: "0.75rem",
+                          color: isOwn
+                            ? alpha("#FFFFFF", 0.8)
+                            : theme.palette.text.secondary,
+                        }}
+                      >
+                        Translating with Gemini AI...
+                      </Typography>
+                    </Stack>
+                  ) : activeTranslation.error ? (
+                    <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontSize: "0.75rem",
+                          color: isOwn ? "#FECACA" : theme.palette.error.main,
+                        }}
+                      >
+                        {activeTranslation.error}
+                      </Typography>
+                      <Link
+                        component="button"
+                        type="button"
+                        onClick={() =>
+                          void requestMessageTranslation({
+                            dispatch,
+                            messageId: msgId,
+                            text: text || "",
+                            preferredTargetLang: convPref.targetLang,
+                          })
+                        }
+                        sx={{
+                          fontSize: "0.72rem",
+                          fontWeight: 700,
+                          color: isOwn ? "#FFFFFF" : PURPLE_PRIMARY,
+                        }}
+                      >
+                        Retry
+                      </Link>
+                    </Stack>
+                  ) : (
+                    <Typography
+                      variant="body2"
+                      component="div"
+                      sx={{
+                        fontSize: "0.84rem",
+                        lineHeight: 1.45,
+                        wordBreak: "break-word",
+                        overflowWrap: "anywhere",
+                        whiteSpace: "pre-wrap",
+                        color: isOwn
+                          ? alpha("#FFFFFF", 0.94)
+                          : theme.palette.text.primary,
+                      }}
+                    >
+                      {activeTranslation.translatedText}
+                    </Typography>
+                  )}
+                </Box>
+              )}
+
+              {!activeTranslation && isTranslatableText && cachedFallbackLang && (
+                <Box sx={{ mt: 0.4 }}>
+                  <Link
+                    component="button"
+                    type="button"
+                    underline="hover"
+                    onClick={() =>
+                      dispatch(
+                        SET_ACTIVE_MESSAGE_TRANSLATION({
+                          messageId: msgId,
+                          targetLang: cachedFallbackLang,
+                        }),
+                      )
+                    }
+                    sx={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 0.4,
+                      fontSize: "0.68rem",
+                      fontWeight: 600,
+                      color: isOwn ? alpha("#FFFFFF", 0.82) : PURPLE_PRIMARY,
+                    }}
+                  >
+                    <TranslateRoundedIcon sx={{ fontSize: 12 }} />
+                    Show translation
+                  </Link>
+                </Box>
               )}
             </>
           )}
