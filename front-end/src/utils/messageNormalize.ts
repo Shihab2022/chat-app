@@ -29,6 +29,7 @@ export const normalizeMessage = (msg: any): TMessage => {
     fileType: msg.file_type ?? msg.fileType,
     seen: msg.seen ?? false,
     seen_at: msg.seen_at,
+    wasUnread: Boolean(msg.wasUnread),
     reactions: (reactions || []).map((reaction: any) => ({
       id: reaction.id || `${msg.id}-${reaction.userId || reaction.user_id}`,
       userId: String(reaction.userId || reaction.user_id),

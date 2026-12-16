@@ -42,10 +42,12 @@ import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineR
 import AutoFixHighRoundedIcon from "@mui/icons-material/AutoFixHighRounded";
 import PictureAsPdfRoundedIcon from "@mui/icons-material/PictureAsPdfRounded";
 import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 
 import { CALL_ENABLED } from "../../constants/call";
 import { RootState } from "../../redux/store";
 import {
+  CLEAR_UNREAD_CATCHUP_IDS,
   SET_CONVERSATION,
   SET_CONVERSATION_TRANSLATION_PREF,
   SET_RECEIVER_ID,
@@ -53,6 +55,7 @@ import {
   SET_REAL_TIME_CONVERSATION,
   SET_REPLIED_MESSAGE,
   SET_EDITED_MESSAGE,
+  SET_UNREAD_CATCHUP_IDS,
   UPDATE_EDITED_MESSAGE,
 } from "../../redux/features/chat/conversationSlice";
 import { CLEAR_UNREAD_FOR_PEER, UPDATE_PEER_LAST_MESSAGE, SET_ALL_USERS } from "../../redux/features/auth/authSlice";
@@ -95,6 +98,7 @@ import { showToast } from "../../utils/toast";
 import { SUCCESS, FAILED } from "../../constants/common";
 import { TUser } from "../../types";
 import { useCall } from "../call/CallProvider";
+import ChatSummaryDialog from "./ChatSummaryDialog";
 
 // Fast, private writing hints for common chat mistakes. A server-side AI provider
 // can be added later without changing the composer UI.
@@ -133,6 +137,7 @@ export const ActiveChatView: React.FC = () => {
     editedMessage,
     repliedMessage,
     conversationTranslationPrefs = {},
+    unreadCatchupIdsByConv = {},
   } = useSelector((state: RootState) => state.message);
   const { allUsers = [], activeUsers = [], loginUser } = useSelector(
     (state: RootState) => state.auth
@@ -145,6 +150,8 @@ export const ActiveChatView: React.FC = () => {
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [emojiAnchorEl, setEmojiAnchorEl] = useState<HTMLElement | null>(null);
   const [translateAnchorEl, setTranslateAnchorEl] = useState<HTMLElement | null>(null);
+  const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
+  const [dismissedCatchupConvKey, setDismissedCatchupConvKey] = useState<string | null>(null);
   const [isSavingTranslationPref, setIsSavingTranslationPref] = useState(false);
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [draftOriginalBeforeTranslate, setDraftOriginalBeforeTranslate] = useState<string | null>(null);
@@ -174,6 +181,12 @@ export const ActiveChatView: React.FC = () => {
   const myId = loginUser?.id || "my-user";
   const isBlocked = !activeChat?.isGroup && Boolean(activeChat?.is_blocked || activeChat?.isBlocked);
   const prefKey = getConversationPrefKey(receiverId, Boolean(activeChat?.isGroup));
+  const unreadCatchupIds = unreadCatchupIdsByConv[prefKey] || [];
+  const latestMessageId = useMemo(() => {
+    const allLoaded = Object.values(messages).flat();
+    const last = allLoaded[allLoaded.length - 1];
+    return last?.id ? String(last.id) : undefined;
+  }, [messages]);
   const translationPref = conversationTranslationPrefs[prefKey] ?? {
     translationEnabled: Boolean(activeChat?.translationEnabled),
     targetLang: activeChat?.translationTargetLang || "auto",
@@ -344,13 +357,27 @@ export const ActiveChatView: React.FC = () => {
   // Fetch real messages when receiverId changes
   useEffect(() => {
     if (receiverId && loginUser?.id) {
+      setDismissedCatchupConvKey(null);
       const fetchHistory = async () => {
         setIsLoadingMessages(true);
         try {
-          const res = activeChat?.isGroup
+          const isGroup = Boolean(activeChatIsGroup);
+          const currentPrefKey = getConversationPrefKey(receiverId, isGroup);
+          const res = isGroup
             ? await getGroupMessagesAPI({ groupId: receiverId })
             : await getMessage({ myId: loginUser.id, userToChatId: receiverId });
           if (res?.success && res.data) {
+            const unreadIds = Array.isArray(res.data)
+              ? res.data
+                  .filter((m: any) => Boolean(m?.wasUnread) && m?.id)
+                  .map((m: any) => String(m.id))
+              : [];
+            dispatch(
+              SET_UNREAD_CATCHUP_IDS({
+                key: currentPrefKey,
+                messageIds: unreadIds,
+              }),
+            );
             dispatch(SET_CONVERSATION(groupMessagesByDate(res.data)));
             dispatch(CLEAR_UNREAD_FOR_PEER(receiverId));
           }
@@ -363,7 +390,7 @@ export const ActiveChatView: React.FC = () => {
       };
       fetchHistory();
     }
-  }, [receiverId, loginUser?.id, activeChat?.isGroup, dispatch]);
+  }, [receiverId, loginUser?.id, activeChatIsGroup, dispatch]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -703,6 +730,48 @@ export const ActiveChatView: React.FC = () => {
         <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
           <Tooltip
             title={
+              unreadCatchupIds.length > 0
+                ? `Catch Me Up (${unreadCatchupIds.length} unread)`
+                : "Catch Me Up (AI Summary)"
+            }
+            arrow
+          >
+            <IconButton
+              size="small"
+              aria-label="Catch Me Up AI Summary"
+              onClick={() => setSummaryDialogOpen(true)}
+              sx={{
+                color:
+                  unreadCatchupIds.length > 0
+                    ? PURPLE_PRIMARY
+                    : theme.palette.text.secondary,
+                backgroundColor:
+                  unreadCatchupIds.length > 0
+                    ? alpha(PURPLE_PRIMARY, 0.12)
+                    : "transparent",
+              }}
+            >
+              <Badge
+                badgeContent={unreadCatchupIds.length}
+                color="primary"
+                max={99}
+                invisible={unreadCatchupIds.length === 0}
+                sx={{
+                  "& .MuiBadge-badge": {
+                    fontSize: "0.62rem",
+                    height: 16,
+                    minWidth: 16,
+                    px: 0.4,
+                  },
+                }}
+              >
+                <AutoAwesomeRoundedIcon sx={{ fontSize: 19 }} />
+              </Badge>
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip
+            title={
               translationPref.translationEnabled
                 ? `Auto-translate on (${getLanguageLabel(translationPref.targetLang)})`
                 : "Message Translation"
@@ -875,6 +944,64 @@ export const ActiveChatView: React.FC = () => {
           </IconButton>
         </Stack>
       </Box>
+
+      {/* ── Catch Me Up Unread Banner ── */}
+      {unreadCatchupIds.length >= 2 && dismissedCatchupConvKey !== prefKey && (
+        <Box
+          sx={{
+            px: 2.5,
+            py: 0.85,
+            backgroundColor:
+              theme.palette.mode === "dark"
+                ? alpha(PURPLE_PRIMARY, 0.14)
+                : alpha(PURPLE_PRIMARY, 0.06),
+            borderBottom: `1px solid ${theme.palette.divider}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+            <AutoAwesomeRoundedIcon sx={{ color: PURPLE_PRIMARY, fontSize: 18, flexShrink: 0 }} />
+            <Typography
+              variant="caption"
+              noWrap
+              sx={{ color: theme.palette.text.primary, fontWeight: 600 }}
+            >
+              You have {unreadCatchupIds.length} unread messages · Summarize with Gemini AI
+            </Typography>
+          </Box>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", flexShrink: 0 }}>
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() => setSummaryDialogOpen(true)}
+              sx={{
+                fontSize: "0.7rem",
+                fontWeight: 600,
+                py: 0.25,
+                px: 1.25,
+                minWidth: 0,
+                borderRadius: "6px",
+              }}
+            >
+              Catch Me Up
+            </Button>
+            <IconButton
+              size="small"
+              aria-label="Dismiss catch up banner"
+              onClick={() => {
+                setDismissedCatchupConvKey(prefKey);
+                dispatch(CLEAR_UNREAD_CATCHUP_IDS({ key: prefKey }));
+              }}
+              sx={{ color: theme.palette.text.secondary }}
+            >
+              <CloseRoundedIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Stack>
+        </Box>
+      )}
 
       {/* ── Auto-Translate Active Banner ── */}
       {translationPref.translationEnabled && (
@@ -1368,6 +1495,17 @@ export const ActiveChatView: React.FC = () => {
 
         <EmojiPicker />
       </Box>
+
+      {/* Catch Me Up Summary Modal */}
+      <ChatSummaryDialog
+        open={summaryDialogOpen}
+        onClose={() => setSummaryDialogOpen(false)}
+        conversationId={String(receiverId || "")}
+        conversationName={activeChat?.name || "Conversation"}
+        isGroup={Boolean(activeChat?.isGroup)}
+        unreadMessageIds={unreadCatchupIds}
+        latestMessageId={latestMessageId}
+      />
 
       {/* Lightbox Modal */}
       <Dialog

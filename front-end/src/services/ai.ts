@@ -49,3 +49,24 @@ export const updateTranslationPreferenceAPI = async (
     params,
   });
 };
+
+export interface SummarizeConversationRequest {
+  peerId?: string | number;
+  groupId?: string | number;
+  mode?: "unread" | "recent";
+  messageIds?: Array<string | number>;
+  limit?: number;
+  targetLang?: string;
+}
+
+export const summarizeConversationAPI = async (
+  params: SummarizeConversationRequest,
+) => {
+  return apiHandler({
+    baseURL: import.meta.env.VITE_BASE_API_URL,
+    path: "/ai/summarize",
+    axiosMethod: httpMethod.POST,
+    formData: false,
+    params,
+  });
+};

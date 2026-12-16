@@ -1,9 +1,14 @@
 import crypto from 'crypto';
 import httpStatus from 'http-status';
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
 import config from '../../config';
 import AppError from '../../error/appError';
 import { pool } from '../../../utils/pg';
+import {
+  getGeminiClient,
+  parseNumericId,
+  stripMarkdownJsonFences,
+} from './ai.shared';
 import {
   TranslateMessagePayload,
   TranslationPreference,
@@ -29,28 +34,6 @@ export const SUPPORTED_LANGUAGES: Record<string, string> = {
   zh: 'Chinese (Simplified)',
   pt: 'Portuguese',
   ru: 'Russian',
-};
-
-let geminiClient: GoogleGenAI | null = null;
-
-const getGeminiClient = (): GoogleGenAI => {
-  const apiKey = config.gemini?.api_key;
-  if (!apiKey) {
-    throw new AppError(
-      httpStatus.SERVICE_UNAVAILABLE,
-      'Gemini AI is not configured. Set GEMINI_API_KEY in the server environment.',
-    );
-  }
-  if (!geminiClient) {
-    geminiClient = new GoogleGenAI({ apiKey });
-  }
-  return geminiClient;
-};
-
-const parseNumericId = (value: unknown): number | null => {
-  if (value === undefined || value === null || value === '') return null;
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
 const normalizeTargetLang = (raw?: string): string => {
@@ -160,12 +143,7 @@ const saveCachedTranslation = async (
 };
 
 const parseGeminiJson = (rawText: string): { translatedText: string; detectedSourceLang: string } => {
-  const cleaned = rawText
-    .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/i, '');
-
-  const parsed = JSON.parse(cleaned);
+  const parsed = JSON.parse(stripMarkdownJsonFences(rawText));
   return {
     translatedText: String(parsed?.translatedText || '').trim(),
     detectedSourceLang: String(parsed?.detectedSourceLang || '').trim().toLowerCase(),

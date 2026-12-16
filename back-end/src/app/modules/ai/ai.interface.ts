@@ -40,3 +40,31 @@ export interface TranslationPreference {
   translationEnabled: boolean;
   targetLang: string;
 }
+
+export interface SummarizeConversationPayload {
+  peerId?: string | number;
+  groupId?: string | number;
+  mode?: 'unread' | 'recent';
+  messageIds?: Array<string | number>;
+  limit?: number;
+  targetLang?: string;
+}
+
+export interface SummaryActionItem {
+  task: string;
+  owner?: string;
+}
+
+export interface ConversationSummaryResult {
+  headline: string;
+  bulletPoints: string[];
+  actionItems: SummaryActionItem[];
+  participants: string[];
+  messageCount: number;
+  scope: 'unread' | 'recent';
+  timeRange: {
+    from: string | null;
+    to: string | null;
+  };
+  model: string;
+}

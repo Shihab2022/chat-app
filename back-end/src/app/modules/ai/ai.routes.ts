@@ -6,6 +6,7 @@ import { AiController } from './ai.controller';
 const router = Router();
 
 router.post('/translate', auth(userRole?.USER), AiController.translateMessage);
+router.post('/summarize', auth(userRole?.USER), AiController.summarizeConversation);
 router.get(
   '/translation-preference',
   auth(userRole?.USER),

@@ -124,7 +124,7 @@ const getAcceptedFriendshipRows = async (userA: number, userB: number) => {
   return rows;
 };
 
-const assertDirectChatAllowed = async (
+export const assertDirectChatAllowed = async (
   currentUserId: number,
   targetUserId: number,
 ) => {
@@ -158,7 +158,7 @@ const assertDirectChatAllowed = async (
   }
 };
 
-const assertGroupMember = async (groupId: number, userId: number) => {
+export const assertGroupMember = async (groupId: number, userId: number) => {
   const { rows } = await pool.query(
     `
       SELECT id
@@ -172,6 +172,33 @@ const assertGroupMember = async (groupId: number, userId: number) => {
   if (!rows.length) {
     throw new AppError(httpStatus.FORBIDDEN, 'You are not a member of this group');
   }
+};
+
+const touchConversationLastReadAt = async (
+  userId: number,
+  column: 'peer_id' | 'group_id',
+  targetId: number,
+) => {
+  await pool
+    .query(
+      `
+        INSERT INTO conversation_preferences (user_id, ${column}, last_read_at, updated_at)
+        VALUES ($1, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id, ${column}) WHERE ${column} IS NOT NULL
+        DO UPDATE SET last_read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+      `,
+      [userId, targetId],
+    )
+    .catch(async () => {
+      await pool.query(
+        `
+          UPDATE conversation_preferences
+          SET last_read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+          WHERE user_id = $1 AND ${column} = $2
+        `,
+        [userId, targetId],
+      );
+    });
 };
 
 const getGroup = async (groupIdOrPayload: number | any, userId?: number | any) => {
@@ -293,24 +320,9 @@ const getMessageFromDB = async (payload: Partial<TMessages>, currentUser?: any) 
     emitToUser(String(currentUserId), 'messageSeenUpdate', event);
   }
 
-  await pool.query(
-    `
-      INSERT INTO conversation_preferences (user_id, peer_id, last_read_at, updated_at)
-      VALUES ($1, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      ON CONFLICT (user_id, peer_id) WHERE peer_id IS NOT NULL
-      DO UPDATE SET last_read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-    `,
-    [currentUserId, otherUserId],
-  ).catch(async () => {
-    await pool.query(
-      `
-        UPDATE conversation_preferences
-        SET last_read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE user_id = $1 AND peer_id = $2
-      `,
-      [currentUserId, otherUserId],
-    );
-  });
+  const unreadMessageIds = new Set(seenResult.rows.map((row) => String(row.id)));
+
+  await touchConversationLastReadAt(currentUserId, 'peer_id', otherUserId);
 
   const query = `
     SELECT *
@@ -322,7 +334,10 @@ const getMessageFromDB = async (payload: Partial<TMessages>, currentUser?: any) 
   `;
 
   const result = await pool.query(query, [currentUserId, otherUserId]);
-  return normalizeMessageRows(result.rows);
+  return normalizeMessageRows(result.rows).map((msg) => ({
+    ...msg,
+    wasUnread: unreadMessageIds.has(String(msg.id)),
+  }));
 };
 
 const getUsersForSidebar = async (payload: any, currentUser?: any) => {
@@ -806,6 +821,18 @@ const listGroups = async (payload: any, currentUser?: any) => {
       SELECT g.*,
         COALESCE(cp.translation_enabled, false) AS translation_enabled,
         COALESCE(cp.translation_target_lang, 'auto') AS translation_target_lang,
+        (
+          SELECT COUNT(*)::int
+          FROM messages gm_msg
+          WHERE gm_msg.group_id = g.id
+            AND gm_msg.sender_id != $1
+            AND COALESCE(gm_msg.is_deleted, false) = false
+            AND (gm_msg.expires_at IS NULL OR gm_msg.expires_at > NOW())
+            AND gm_msg.created_at > COALESCE(
+              cp.last_read_at,
+              (SELECT joined_at FROM group_members WHERE group_id = g.id AND user_id = $1 LIMIT 1)
+            )
+        ) AS unread_count,
         json_agg(
           json_build_object(
             'id', u.id,
@@ -824,7 +851,7 @@ const listGroups = async (payload: any, currentUser?: any) => {
       WHERE g.id IN (
         SELECT group_id FROM group_members WHERE user_id = $1
       )
-      GROUP BY g.id, cp.translation_enabled, cp.translation_target_lang
+      GROUP BY g.id, cp.translation_enabled, cp.translation_target_lang, cp.last_read_at
       ORDER BY g.created_at DESC
     `,
     [currentUserId],
@@ -832,6 +859,7 @@ const listGroups = async (payload: any, currentUser?: any) => {
 
   return rows.map((row) => ({
     ...row,
+    unreadCount: row.unread_count || 0,
     translationEnabled: Boolean(row.translation_enabled),
     translationTargetLang: row.translation_target_lang || 'auto',
   }));
@@ -1030,6 +1058,20 @@ const getGroupMessages = async (payload: any, currentUser?: any) => {
 
   await assertGroupMember(groupId, currentUserId);
 
+  const readStateRes = await pool.query(
+    `
+      SELECT
+        (SELECT last_read_at FROM conversation_preferences WHERE user_id = $1 AND group_id = $2 LIMIT 1) AS last_read_at,
+        (SELECT joined_at FROM group_members WHERE user_id = $1 AND group_id = $2 LIMIT 1) AS joined_at
+    `,
+    [currentUserId, groupId],
+  );
+  const readCutoffRaw =
+    readStateRes.rows[0]?.last_read_at || readStateRes.rows[0]?.joined_at || null;
+  const readCutoffMs = readCutoffRaw ? new Date(readCutoffRaw).getTime() : null;
+
+  await touchConversationLastReadAt(currentUserId, 'group_id', groupId);
+
   const { rows } = await pool.query(
     `
       SELECT m.*
@@ -1041,7 +1083,15 @@ const getGroupMessages = async (payload: any, currentUser?: any) => {
     [groupId],
   );
 
-  return normalizeMessageRows(rows);
+  return normalizeMessageRows(rows).map((msg) => ({
+    ...msg,
+    wasUnread: Boolean(
+      readCutoffMs &&
+        Number(msg.sender_id) !== currentUserId &&
+        !msg.isDeleted &&
+        new Date(msg.created_at).getTime() > readCutoffMs,
+    ),
+  }));
 };
 
 // ── Conversation statistics (shared media/files/links) ──

@@ -31,6 +31,7 @@ export interface ChatMessage {
   receiverId: string;
   text?: string;
   seen?: boolean;
+  wasUnread?: boolean;
   pending?: boolean;
   isDeleted?: boolean;
   replyId?: string;
@@ -56,6 +57,7 @@ export type TMessage = {
   time?: string;
   seen: boolean;
   seen_at?: string;
+  wasUnread?: boolean;
   pending?: boolean;
   isDeleted?: boolean;
   replyId?: string;
@@ -82,6 +84,27 @@ export interface ConversationTranslationPreference {
   targetLang: string;
 }
 
+export interface SummaryActionItem {
+  task: string;
+  owner?: string;
+}
+
+export interface ConversationSummary {
+  headline: string;
+  bulletPoints: string[];
+  actionItems: SummaryActionItem[];
+  participants: string[];
+  messageCount: number;
+  scope: "unread" | "recent";
+  timeRange?: {
+    from: string | null;
+    to: string | null;
+  };
+  model?: string;
+  generatedAt: string;
+  lastMessageId?: string;
+}
+
 export type TConversationState = {
   messages: GroupedMessages;
   receiverId: string;
@@ -98,6 +121,8 @@ export type TConversationState = {
   translationsByMessage: Record<string, Record<string, MessageTranslation>>;
   activeTranslationByMessage: Record<string, string | null>;
   conversationTranslationPrefs: Record<string, ConversationTranslationPreference>;
+  unreadCatchupIdsByConv: Record<string, string[]>;
+  summariesByConv: Record<string, ConversationSummary>;
 };
 
 export type rightSideActionTypes = {

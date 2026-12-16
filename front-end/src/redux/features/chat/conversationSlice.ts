@@ -23,6 +23,8 @@ const initialState: TConversationState = {
   translationsByMessage: {},
   activeTranslationByMessage: {},
   conversationTranslationPrefs: {},
+  unreadCatchupIdsByConv: {},
+  summariesByConv: {},
 };
 const conversationSlice = createSlice({
   name: "message",
@@ -194,6 +196,23 @@ const conversationSlice = createSlice({
       const { messageId, targetLang } = action.payload;
       state.activeTranslationByMessage[String(messageId)] = targetLang ?? null;
     },
+    SET_UNREAD_CATCHUP_IDS: (state, action) => {
+      const { key, messageIds } = action.payload;
+      if (!key) return;
+      state.unreadCatchupIdsByConv[key] = Array.isArray(messageIds)
+        ? messageIds.map(String)
+        : [];
+    },
+    CLEAR_UNREAD_CATCHUP_IDS: (state, action) => {
+      const { key } = action.payload;
+      if (!key) return;
+      state.unreadCatchupIdsByConv[key] = [];
+    },
+    SET_CONVERSATION_SUMMARY: (state, action) => {
+      const { cacheKey, summary } = action.payload;
+      if (!cacheKey || !summary) return;
+      state.summariesByConv[cacheKey] = summary;
+    },
   },
 });
 
@@ -220,5 +239,8 @@ export const {
   SET_MESSAGE_TRANSLATION_SUCCESS,
   SET_MESSAGE_TRANSLATION_ERROR,
   SET_ACTIVE_MESSAGE_TRANSLATION,
+  SET_UNREAD_CATCHUP_IDS,
+  CLEAR_UNREAD_CATCHUP_IDS,
+  SET_CONVERSATION_SUMMARY,
 } = conversationSlice.actions;
 export default conversationSlice.reducer;
