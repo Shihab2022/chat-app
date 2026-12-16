@@ -22,6 +22,13 @@ import {
   shouldIgnoreLint,
   getCaretCoordinates,
 } from "./textUtils";
+import { rewriteMessageDraft, type RewriteTone } from "./aiRewrite";
+
+export interface RewritePreview {
+  tone: RewriteTone;
+  originalText: string;
+  rewrittenText: string;
+}
 
 export type SuggestionKind = "completion" | "spelling" | "grammar";
 export type SuggestionMode = "Replace" | "Remove" | "InsertAfter" | "Unknown";
@@ -84,6 +91,10 @@ export const useSmartSuggestions = (options: UseSmartSuggestionsOptions) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [rewriteLoadingTone, setRewriteLoadingTone] = useState<RewriteTone | null>(null);
+  const [rewritePreview, setRewritePreview] = useState<RewritePreview | null>(null);
+  const [rewriteError, setRewriteError] = useState<string | null>(null);
+  const [lastOriginalBeforeRewrite, setLastOriginalBeforeRewrite] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const anchorRef = useRef<HTMLDivElement | null>(null);
@@ -266,6 +277,9 @@ const checkWord = useCallback(
     (value: string, caret?: number) => {
       valueRef.current = value;
       caretRef.current = caret ?? value.length;
+      setRewritePreview(null);
+      setRewriteError(null);
+      setLastOriginalBeforeRewrite(null);
       if (!enabledRef.current || !focusedRef.current) return;
       checkWord(value);
     },
@@ -290,6 +304,26 @@ const checkWord = useCallback(
     focusedRef.current = false;
     close();
   }, [close]);
+  const syncInputValue = useCallback((nextValue: string, nextCaret: number) => {
+    const el = inputRef.current;
+    valueRef.current = nextValue;
+    caretRef.current = nextCaret;
+
+    if (el) {
+      el.value = nextValue;
+      // Preserve cursor/selection position after applying the correction.
+      try {
+        el.setSelectionRange(nextCaret, nextCaret);
+      } catch {
+        /* read-only inputs cannot set selection */
+      }
+      // Let React's controlled value match the DOM.
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    onApplyRef.current?.(nextValue, nextCaret);
+  }, []);
+
 /** Apply the currently-active (or specified) suggestion to the input. */
   const applySuggestion = useCallback(
     (index?: number) => {
@@ -317,27 +351,60 @@ const checkWord = useCallback(
         nextCaret = item.start + item.replacement.length;
       }
 
-      valueRef.current = nextValue;
-      caretRef.current = nextCaret;
-
-      if (el) {
-        el.value = nextValue;
-        // Preserve cursor/selection position after applying the correction.
-        try {
-          el.setSelectionRange(nextCaret, nextCaret);
-        } catch {
-          /* read-only inputs cannot set selection */
-        }
-        // Let React's controlled value match the DOM.
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-
-      onApplyRef.current?.(nextValue, nextCaret);
+      syncInputValue(nextValue, nextCaret);
       close();
       return true;
     },
-    [items, activeIndex, close]
+    [items, activeIndex, close, syncInputValue]
   );
+
+  const requestRewrite = useCallback(
+    async (tone: RewriteTone, explicitText?: string) => {
+      const sourceText = (explicitText ?? valueRef.current ?? inputRef.current?.value ?? "").trim();
+      if (!sourceText) return;
+      setRewriteLoadingTone(tone);
+      setRewriteError(null);
+      close();
+
+      const result = await rewriteMessageDraft(sourceText, tone);
+      setRewriteLoadingTone(null);
+      if (result.ok) {
+        setRewritePreview({
+          tone,
+          originalText: sourceText,
+          rewrittenText: result.rewrittenText,
+        });
+      } else {
+        setRewriteError(result.error);
+      }
+    },
+    [close]
+  );
+
+  const applyRewritePreview = useCallback(() => {
+    if (!rewritePreview) return false;
+    const nextValue = rewritePreview.rewrittenText;
+    setLastOriginalBeforeRewrite(rewritePreview.originalText);
+    setRewritePreview(null);
+    setRewriteError(null);
+    syncInputValue(nextValue, nextValue.length);
+    inputRef.current?.focus();
+    return true;
+  }, [rewritePreview, syncInputValue]);
+
+  const dismissRewritePreview = useCallback(() => {
+    setRewritePreview(null);
+    setRewriteError(null);
+  }, []);
+
+  const undoRewrite = useCallback(() => {
+    if (lastOriginalBeforeRewrite === null) return false;
+    const original = lastOriginalBeforeRewrite;
+    setLastOriginalBeforeRewrite(null);
+    syncInputValue(original, original.length);
+    inputRef.current?.focus();
+    return true;
+  }, [lastOriginalBeforeRewrite, syncInputValue]);
 
   const handleKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
@@ -396,5 +463,13 @@ const checkWord = useCallback(
     handleBlur,
     applySuggestion,
     close,
+    rewriteLoadingTone,
+    rewritePreview,
+    rewriteError,
+    lastOriginalBeforeRewrite,
+    requestRewrite,
+    applyRewritePreview,
+    dismissRewritePreview,
+    undoRewrite,
   };
 };

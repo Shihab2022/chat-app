@@ -68,3 +68,16 @@ export interface ConversationSummaryResult {
   };
   model: string;
 }
+
+export type RewriteTone = 'casual' | 'formal' | 'shorter' | 'fix_grammar';
+
+export interface RewriteDraftPayload {
+  text?: string;
+  tone?: string;
+}
+
+export interface RewriteDraftResult {
+  rewrittenText: string;
+  tone: RewriteTone;
+  model: string;
+}

@@ -70,3 +70,20 @@ export const summarizeConversationAPI = async (
     params,
   });
 };
+
+export type RewriteTone = "casual" | "formal" | "shorter" | "fix_grammar";
+
+export interface RewriteDraftRequest {
+  text: string;
+  tone: RewriteTone;
+}
+
+export const rewriteDraftAPI = async (params: RewriteDraftRequest) => {
+  return apiHandler({
+    baseURL: import.meta.env.VITE_BASE_API_URL,
+    path: "/ai/rewrite",
+    axiosMethod: httpMethod.POST,
+    formData: false,
+    params,
+  });
+};

@@ -7,6 +7,7 @@ const router = Router();
 
 router.post('/translate', auth(userRole?.USER), AiController.translateMessage);
 router.post('/summarize', auth(userRole?.USER), AiController.summarizeConversation);
+router.post('/rewrite', auth(userRole?.USER), AiController.rewriteDraft);
 router.get(
   '/translation-preference',
   auth(userRole?.USER),

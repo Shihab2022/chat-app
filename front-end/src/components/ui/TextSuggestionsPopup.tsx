@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ReactNode } from "react";
-import { Box, Paper, Stack, Typography, alpha } from "@mui/material";
+import { Box, Chip, CircularProgress, Paper, Stack, Typography, alpha } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import AutoFixHighRoundedIcon from "@mui/icons-material/AutoFixHighRounded";
 import SpellcheckRoundedIcon from "@mui/icons-material/SpellcheckRounded";
 import ShortcutRoundedIcon from "@mui/icons-material/ShortcutRounded";
 import type { SmartSuggestion } from "../../utils/smartSuggest/useSmartSuggestions";
+import { REWRITE_TONES, type RewriteTone } from "../../utils/smartSuggest/aiRewrite";
 
 /**
  * Small, clean suggestion popup rendered near the text cursor.
@@ -18,6 +19,9 @@ export interface TextSuggestionsPopupProps {
   activeIndex: number;
   position: { top: number; left: number } | null;
   onApply: (index: number) => void;
+  /** optional AI rewrite handler integrated into the smartSuggest popup */
+  onRewrite?: (tone: RewriteTone) => void;
+  rewriteLoadingTone?: RewriteTone | null;
 }
 
 const KIND_ICON: Record<SmartSuggestion["kind"], ReactNode> = {
@@ -43,6 +47,8 @@ const TextSuggestionsPopup = ({
   activeIndex,
   position,
   onApply,
+  onRewrite,
+  rewriteLoadingTone,
 }: TextSuggestionsPopupProps) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
@@ -139,6 +145,50 @@ const TextSuggestionsPopup = ({
           </Stack>
         );
       })}
+
+      {onRewrite && (
+        <Box
+          sx={{
+            px: 1.5,
+            py: 0.75,
+            borderTop: `1px solid ${alpha(theme.palette.divider, 0.55)}`,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              display: "block",
+              fontSize: "0.62rem",
+              fontWeight: 700,
+              color: theme.palette.text.secondary,
+              mb: 0.5,
+            }}
+          >
+            AI Rewrite & Tone
+          </Typography>
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5 }}>
+            {REWRITE_TONES.map((tone) => {
+              const isLoading = rewriteLoadingTone === tone.id;
+              return (
+                <Chip
+                  key={tone.id}
+                  label={tone.label}
+                  size="small"
+                  clickable
+                  disabled={Boolean(rewriteLoadingTone)}
+                  icon={isLoading ? <CircularProgress size={11} /> : undefined}
+                  onClick={() => onRewrite(tone.id)}
+                  sx={{
+                    height: 22,
+                    fontSize: "0.66rem",
+                    fontWeight: 600,
+                  }}
+                />
+              );
+            })}
+          </Stack>
+        </Box>
+      )}
 
       <Box
         sx={{

@@ -92,6 +92,7 @@ import Message from "../messages/message";
 import EmojiPicker from "../emoji";
 import TextSuggestionsPopup from "../ui/TextSuggestionsPopup";
 import { useSmartSuggestions } from "../../utils/smartSuggest/useSmartSuggestions";
+import { REWRITE_TONES, getRewriteToneLabel } from "../../utils/smartSuggest/aiRewrite";
 import useDebouncedText from "../../utils/debouncedSearch";
 import { groupMessagesByDate } from "../../utils/timeFormat";
 import { showToast } from "../../utils/toast";
@@ -154,6 +155,7 @@ export const ActiveChatView: React.FC = () => {
   const [dismissedCatchupConvKey, setDismissedCatchupConvKey] = useState<string | null>(null);
   const [isSavingTranslationPref, setIsSavingTranslationPref] = useState(false);
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
+  const [rewriteToolbarOpen, setRewriteToolbarOpen] = useState(false);
   const [draftOriginalBeforeTranslate, setDraftOriginalBeforeTranslate] = useState<string | null>(null);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -464,6 +466,8 @@ export const ActiveChatView: React.FC = () => {
     const textToSend = inputMessage.trim();
     handleInputChange("");
     setDraftOriginalBeforeTranslate(null);
+    setRewriteToolbarOpen(false);
+    smart.dismissRewritePreview();
     stopTypingEvent();
     setIsSending(true);
 
@@ -1360,6 +1364,167 @@ export const ActiveChatView: React.FC = () => {
           </Box>
         )}
 
+        {smart.rewritePreview && !isBlocked && (
+          <Box
+            sx={{
+              mb: 0.75,
+              px: 1.25,
+              py: 0.85,
+              borderRadius: 2,
+              backgroundColor: alpha(PURPLE_PRIMARY, 0.08),
+              border: `1px solid ${alpha(PURPLE_PRIMARY, 0.25)}`,
+            }}
+          >
+            <Stack
+              direction="row"
+              sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.4, gap: 1 }}
+            >
+              <Stack direction="row" spacing={0.6} sx={{ alignItems: "center" }}>
+                <AutoFixHighRoundedIcon sx={{ fontSize: 16, color: PURPLE_PRIMARY }} />
+                <Typography variant="caption" sx={{ fontWeight: 700, color: PURPLE_PRIMARY }}>
+                  {getRewriteToneLabel(smart.rewritePreview.tone)} · Gemini AI
+                </Typography>
+              </Stack>
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                <Button
+                  size="small"
+                  variant="contained"
+                  onClick={() => {
+                    smart.applyRewritePreview();
+                    setRewriteToolbarOpen(false);
+                  }}
+                  sx={{ minWidth: 0, px: 1, py: 0.2, fontSize: "0.7rem", borderRadius: "6px" }}
+                >
+                  Apply
+                </Button>
+                <IconButton
+                  size="small"
+                  aria-label="Dismiss rewrite preview"
+                  onClick={() => smart.dismissRewritePreview()}
+                >
+                  <CloseRoundedIcon sx={{ fontSize: 16 }} />
+                </IconButton>
+              </Stack>
+            </Stack>
+            <Typography variant="body2" sx={{ fontSize: "0.82rem", whiteSpace: "pre-wrap" }}>
+              {smart.rewritePreview.rewrittenText}
+            </Typography>
+          </Box>
+        )}
+
+        {smart.rewriteError && !isBlocked && (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1,
+              mb: 0.75,
+              px: 1.25,
+              py: 0.5,
+              borderRadius: 2,
+              backgroundColor: alpha(theme.palette.error.main, 0.08),
+            }}
+          >
+            <Typography variant="caption" color="error">
+              {smart.rewriteError}
+            </Typography>
+            <IconButton size="small" onClick={() => smart.dismissRewritePreview()}>
+              <CloseRoundedIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Box>
+        )}
+
+        {smart.lastOriginalBeforeRewrite !== null && !smart.rewritePreview && !isBlocked && (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 0.75,
+              mb: 0.75,
+              px: 1.25,
+              py: 0.5,
+              borderRadius: 2,
+              backgroundColor: alpha(PURPLE_PRIMARY, 0.08),
+              color: theme.palette.text.secondary,
+            }}
+          >
+            <AutoFixHighRoundedIcon sx={{ fontSize: 16, color: PURPLE_PRIMARY }} />
+            <Typography variant="caption" sx={{ flex: 1 }} noWrap>
+              Draft rewritten with Gemini AI
+            </Typography>
+            <Button
+              size="small"
+              onClick={() => smart.undoRewrite()}
+              sx={{ minWidth: 0, px: 0.75, fontSize: "0.7rem", color: PURPLE_PRIMARY }}
+            >
+              Undo
+            </Button>
+          </Box>
+        )}
+
+        {rewriteToolbarOpen && Boolean(inputMessage?.trim()) && !isBlocked && (
+          <Paper
+            elevation={0}
+            onMouseDown={(e) => e.preventDefault()}
+            sx={{
+              mb: 0.75,
+              px: 1.25,
+              py: 0.75,
+              borderRadius: 2,
+              border: `1px solid ${theme.palette.divider}`,
+              backgroundColor:
+                theme.palette.mode === "dark" ? alpha("#FFFFFF", 0.04) : "#FFFFFF",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 0.75,
+            }}
+          >
+            <Stack direction="row" spacing={0.6} sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", mr: 0.5 }}>
+                <AutoFixHighRoundedIcon sx={{ fontSize: 16, color: PURPLE_PRIMARY }} />
+                <Typography variant="caption" sx={{ fontWeight: 700, color: theme.palette.text.secondary }}>
+                  Rewrite:
+                </Typography>
+              </Stack>
+              {REWRITE_TONES.map((tone) => {
+                const isLoading = smart.rewriteLoadingTone === tone.id;
+                const isSelected = smart.rewritePreview?.tone === tone.id;
+                return (
+                  <Tooltip key={tone.id} title={tone.description} arrow>
+                    <Chip
+                      label={tone.label}
+                      size="small"
+                      clickable
+                      disabled={Boolean(smart.rewriteLoadingTone)}
+                      icon={isLoading ? <CircularProgress size={12} /> : undefined}
+                      onClick={() => void smart.requestRewrite(tone.id, inputMessage)}
+                      sx={{
+                        height: 24,
+                        fontSize: "0.72rem",
+                        fontWeight: 600,
+                        backgroundColor: isSelected
+                          ? alpha(PURPLE_PRIMARY, 0.16)
+                          : undefined,
+                        color: isSelected ? PURPLE_PRIMARY : undefined,
+                      }}
+                    />
+                  </Tooltip>
+                );
+              })}
+            </Stack>
+            <IconButton
+              size="small"
+              aria-label="Close AI rewrite toolbar"
+              onClick={() => setRewriteToolbarOpen(false)}
+            >
+              <CloseRoundedIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Paper>
+        )}
+
         {draftOriginalBeforeTranslate !== null && !isBlocked && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, px: 1.25, py: 0.5, borderRadius: 2, backgroundColor: alpha(PURPLE_PRIMARY, 0.08), color: theme.palette.text.secondary }}>
             <TranslateRoundedIcon sx={{ fontSize: 16, color: PURPLE_PRIMARY }} />
@@ -1517,6 +1682,35 @@ export const ActiveChatView: React.FC = () => {
             }}
           />
 
+          {/* AI Rewrite & Tone Changer button */}
+          {Boolean(inputMessage?.trim()) && !isBlocked && (
+            <Tooltip title="AI Rewrite & Tone Changer" arrow>
+              <span>
+                <IconButton
+                  size="small"
+                  aria-label="AI Rewrite & Tone Changer"
+                  onClick={() => setRewriteToolbarOpen((prev) => !prev)}
+                  disabled={Boolean(smart.rewriteLoadingTone) || isSending}
+                  sx={{
+                    color: rewriteToolbarOpen ? "#FFFFFF" : PURPLE_PRIMARY,
+                    backgroundColor: rewriteToolbarOpen ? PURPLE_PRIMARY : "transparent",
+                    "&:hover": {
+                      backgroundColor: rewriteToolbarOpen
+                        ? "#6D28D9"
+                        : alpha(PURPLE_PRIMARY, 0.1),
+                    },
+                  }}
+                >
+                  {smart.rewriteLoadingTone ? (
+                    <CircularProgress size={16} />
+                  ) : (
+                    <AutoFixHighRoundedIcon sx={{ fontSize: 19 }} />
+                  )}
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+
           {/* Translate draft button */}
           {Boolean(inputMessage?.trim()) && !isBlocked && (
             <Tooltip
@@ -1583,6 +1777,8 @@ export const ActiveChatView: React.FC = () => {
             activeIndex={smart.activeIndex}
             position={smart.position}
             onApply={(index) => smart.applySuggestion(index)}
+            onRewrite={(tone) => void smart.requestRewrite(tone, inputMessage)}
+            rewriteLoadingTone={smart.rewriteLoadingTone}
           />
         </Box>
 

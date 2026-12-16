@@ -3,6 +3,7 @@ import httpStatus from 'http-status';
 import sendResponse from '../../../utils/sentResponce';
 import { AiTranslationServices } from './ai.translation.service';
 import { AiSummaryServices } from './ai.summary.service';
+import { AiRewriteServices } from './ai.rewrite.service';
 
 const translateMessage = async (
   req: Request & { user?: any },
@@ -82,9 +83,28 @@ const summarizeConversation = async (
   }
 };
 
+const rewriteDraft = async (
+  req: Request & { user?: any },
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const result = await AiRewriteServices.rewriteDraft(req.body, req.user);
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: 'Message draft rewritten successfully',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const AiController = {
   translateMessage,
   getTranslationPreference,
   updateTranslationPreference,
   summarizeConversation,
+  rewriteDraft,
 };
