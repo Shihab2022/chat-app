@@ -12,6 +12,8 @@ import {
   DialogContent,
   CircularProgress,
   IconButton,
+  Avatar,
+  Chip,
 } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
 import DoneIcon from "@mui/icons-material/Done";
@@ -23,6 +25,7 @@ import LanguageRoundedIcon from "@mui/icons-material/LanguageRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 
 import { RootState } from "../../redux/store";
 import { TMessage, TUser } from "../../types";
@@ -123,6 +126,7 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
   const userInfo = allUsers.find((user: TUser) => String(user.id) === String(sender_id));
   const activeChat = allUsers.find((u: TUser) => String(u.id) === String(receiverId));
   const isGroupChat = !!activeChat?.isGroup;
+  const isAiBotMessage = Boolean(userInfo?.isAiBot || userInfo?.role === "ai_bot");
   const senderName = isGroupChat && !isOwn ? userInfo?.name || "Member" : "";
 
   const msgId = String(mess.id || "");
@@ -288,10 +292,25 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
       {/* Avatar for incoming messages */}
       {!isOwn && (
         <Box sx={{ mb: 0.25, flexShrink: 0 }}>
-          <ImgViewer
-            img={userInfo?.img || userInfo?.avatar}
-            tooltipText={userInfo?.name || "User"}
-          />
+          {isAiBotMessage ? (
+            <Tooltip title={userInfo?.name || "Chatty AI"}>
+              <Avatar
+                sx={{
+                  width: 32,
+                  height: 32,
+                  background: `linear-gradient(135deg, ${PURPLE_PRIMARY} 0%, #6366F1 100%)`,
+                  color: "#FFFFFF",
+                }}
+              >
+                <AutoAwesomeRoundedIcon sx={{ fontSize: 17 }} />
+              </Avatar>
+            </Tooltip>
+          ) : (
+            <ImgViewer
+              img={userInfo?.img || userInfo?.avatar}
+              tooltipText={userInfo?.name || "User"}
+            />
+          )}
         </Box>
       )}
 
@@ -327,18 +346,31 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
         >
           {/* Group Sender Name */}
           {senderName && (
-            <Typography
-              variant="caption"
-              sx={{
-                fontWeight: 700,
-                fontSize: "0.75rem",
-                display: "block",
-                mb: 0.5,
-                color: isDarkMode ? "#A78BFA" : PURPLE_PRIMARY,
-              }}
-            >
-              {senderName}
-            </Typography>
+            <Stack direction="row" spacing={0.6} sx={{ alignItems: "center", mb: 0.5 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 700,
+                  fontSize: "0.75rem",
+                  color: isDarkMode ? "#A78BFA" : PURPLE_PRIMARY,
+                }}
+              >
+                {senderName}
+              </Typography>
+              {isAiBotMessage && (
+                <Chip
+                  label="AI"
+                  size="small"
+                  sx={{
+                    height: 16,
+                    fontSize: "0.6rem",
+                    fontWeight: 700,
+                    backgroundColor: alpha(PURPLE_PRIMARY, 0.16),
+                    color: PURPLE_PRIMARY,
+                  }}
+                />
+              )}
+            </Stack>
           )}
 
           {/* Replied Message Preview */}

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
-import { Box, Paper, Stack, Typography } from "@mui/material";
+import { Avatar, Box, Paper, Stack, Typography } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 
 import { RootState } from "../../redux/store";
 import { TUser } from "../../types";
+import { PURPLE_PRIMARY } from "../../theme";
 import ShowingMessage from "./showingMessage";
 import TypingIndicator from "./TypingIndicator";
 import { ImgViewer } from "../imgViewer";
@@ -87,7 +89,20 @@ const Message = () => {
           spacing={1.5}
           sx={{ mt: 1, ml: 1, alignItems: "flex-end" }}
         >
-          <ImgViewer img={senderUser?.img} tooltipText={senderUser?.name} />
+          {senderUser?.isAiBot || senderUser?.role === "ai_bot" ? (
+            <Avatar
+              sx={{
+                width: 32,
+                height: 32,
+                background: `linear-gradient(135deg, ${PURPLE_PRIMARY} 0%, #6366F1 100%)`,
+                color: "#FFFFFF",
+              }}
+            >
+              <AutoAwesomeRoundedIcon sx={{ fontSize: 17 }} />
+            </Avatar>
+          ) : (
+            <ImgViewer img={senderUser?.img} tooltipText={senderUser?.name} />
+          )}
           <Paper
             elevation={0}
             sx={{

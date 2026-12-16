@@ -9,6 +9,7 @@ import {
   handleUserDisconnect,
   registerCallSocketHandlers,
 } from '../app/modules/call/call.socket';
+import { MessageServices } from '../app/modules/message/message.services';
 
 const app = express();
 const server = http.createServer(app);
@@ -100,6 +101,28 @@ io.on('connection', (socket) => {
 
   socket.on('typing', ({ receiverId }) => {
     emitToUser(receiverId, 'userTyping', { sender_id: userId });
+  });
+
+  socket.on('sendMessage', async (payload, callback) => {
+    try {
+      const result = await MessageServices.sendMessageIntoDB(payload || {}, { id: userId });
+      if (typeof callback === 'function') callback({ success: true, data: result });
+    } catch (error: any) {
+      if (typeof callback === 'function') {
+        callback({ success: false, message: error?.message || 'Failed to send message' });
+      }
+    }
+  });
+
+  socket.on('sendGroupMessage', async (payload, callback) => {
+    try {
+      const result = await MessageServices.sendGroupMessage(payload || {}, { id: userId });
+      if (typeof callback === 'function') callback({ success: true, data: result });
+    } catch (error: any) {
+      if (typeof callback === 'function') {
+        callback({ success: false, message: error?.message || 'Failed to send group message' });
+      }
+    }
   });
 
   // ✅ Handle stop typing event

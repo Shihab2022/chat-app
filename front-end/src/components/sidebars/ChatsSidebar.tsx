@@ -28,6 +28,7 @@ import GroupAddRoundedIcon from "@mui/icons-material/GroupAddRounded";
 import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 import ArchiveRoundedIcon from "@mui/icons-material/ArchiveRounded";
 import PushPinRoundedIcon from "@mui/icons-material/PushPinRounded";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 
 import { RootState } from "../../redux/store";
 import { SET_RECEIVER_ID } from "../../redux/features/chat/conversationSlice";
@@ -381,7 +382,8 @@ export const ChatsSidebar: React.FC = () => {
 
         <Stack direction="row" spacing={1.5} sx={{ overflowX: "auto", pb: 0.5, "&::-webkit-scrollbar": { display: "none" } }}>
           {conversationList.slice(0, 7).map((user) => {
-            const isOnline = user.isOnline || activeUsers.includes(String(user.id));
+            const isAiBot = Boolean(user.isAiBot || user.role === "ai_bot");
+            const isOnline = isAiBot || user.isOnline || activeUsers.includes(String(user.id));
             return (
               <Box
                 key={`recent-${user.id}`}
@@ -411,23 +413,30 @@ export const ChatsSidebar: React.FC = () => {
                   }}
                 >
                   <Avatar
-                    src={user.avatar || user.img}
+                    src={isAiBot ? undefined : user.avatar || user.img}
                     alt={user.name}
                     sx={{
                       width: 42,
                       height: 42,
                       fontSize: "0.85rem",
                       fontWeight: 700,
-                      backgroundColor: alpha(PURPLE_PRIMARY, 0.15),
-                      color: PURPLE_PRIMARY,
+                      background: isAiBot
+                        ? `linear-gradient(135deg, ${PURPLE_PRIMARY} 0%, #6366F1 100%)`
+                        : undefined,
+                      backgroundColor: isAiBot ? undefined : alpha(PURPLE_PRIMARY, 0.15),
+                      color: isAiBot ? "#FFFFFF" : PURPLE_PRIMARY,
                       border: String(receiverId) === String(user.id) ? `2px solid ${PURPLE_PRIMARY}` : "none",
                     }}
                   >
-                    {user.name?.[0]?.toUpperCase()}
+                    {isAiBot ? (
+                      <AutoAwesomeRoundedIcon sx={{ fontSize: 19 }} />
+                    ) : (
+                      user.name?.[0]?.toUpperCase()
+                    )}
                   </Avatar>
                 </Badge>
                 <Typography noWrap variant="caption" sx={{ fontSize: "0.68rem", mt: 0.5, maxWidth: 50, textAlign: "center" }}>
-                  {user.name?.split(" ")[0]}
+                  {isAiBot ? "AI" : user.name?.split(" ")[0]}
                 </Typography>
               </Box>
             );
@@ -456,7 +465,8 @@ export const ChatsSidebar: React.FC = () => {
           ) : (
           filteredConversations.map((item) => {
             const isSelected = String(receiverId) === String(item.id);
-            const isOnline = item.isOnline || activeUsers.includes(String(item.id));
+            const isAiBot = Boolean(item.isAiBot || item.role === "ai_bot");
+            const isOnline = isAiBot || item.isOnline || activeUsers.includes(String(item.id));
 
             return (
               <Box
@@ -504,27 +514,50 @@ export const ChatsSidebar: React.FC = () => {
                   }}
                 >
                   <Avatar
-                    src={item.avatar || item.img}
+                    src={isAiBot ? undefined : item.avatar || item.img}
                     alt={item.name}
                     sx={{
                       width: compactList ? 38 : 44,
                       height: compactList ? 38 : 44,
                       fontSize: "0.85rem",
                       fontWeight: 700,
-                      backgroundColor: alpha(PURPLE_PRIMARY, 0.12),
-                      color: PURPLE_PRIMARY,
+                      background: isAiBot
+                        ? `linear-gradient(135deg, ${PURPLE_PRIMARY} 0%, #6366F1 100%)`
+                        : undefined,
+                      backgroundColor: isAiBot ? undefined : alpha(PURPLE_PRIMARY, 0.12),
+                      color: isAiBot ? "#FFFFFF" : PURPLE_PRIMARY,
                     }}
                   >
-                    {item.name?.[0]?.toUpperCase()}
+                    {isAiBot ? (
+                      <AutoAwesomeRoundedIcon sx={{ fontSize: 20 }} />
+                    ) : (
+                      item.name?.[0]?.toUpperCase()
+                    )}
                   </Avatar>
                 </Badge>
 
                 {/* Conversation Details */}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.25 }}>
-                    <Typography noWrap variant="subtitle2" sx={{ fontWeight: 600, fontSize: "0.85rem", color: theme.palette.text.primary }}>
-                      {item.name}
-                    </Typography>
+                    <Stack direction="row" spacing={0.6} sx={{ alignItems: "center", minWidth: 0 }}>
+                      <Typography noWrap variant="subtitle2" sx={{ fontWeight: 600, fontSize: "0.85rem", color: theme.palette.text.primary }}>
+                        {item.name}
+                      </Typography>
+                      {isAiBot && (
+                        <Chip
+                          label="AI"
+                          size="small"
+                          sx={{
+                            height: 17,
+                            fontSize: "0.62rem",
+                            fontWeight: 700,
+                            backgroundColor: alpha(PURPLE_PRIMARY, 0.14),
+                            color: PURPLE_PRIMARY,
+                            flexShrink: 0,
+                          }}
+                        />
+                      )}
+                    </Stack>
 
                     <Typography variant="caption" sx={{ color: theme.palette.text.secondary, fontSize: "0.7rem", flexShrink: 0, ml: 1 }}>
                       {getLastMessageTime(item.lastMessage, item.time || "")}

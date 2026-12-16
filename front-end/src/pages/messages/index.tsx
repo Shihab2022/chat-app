@@ -72,14 +72,19 @@ export default function ChatContainer() {
       ]);
 
       if (usersResponse?.success) {
-        const users = (usersResponse?.data || []).map((d: TUser) => ({
-          ...d,
-          id: String(d.id),
-          img: d?.img || "",
-          name: toStartCaseStr(d?.name),
-          unreadCount: d?.unreadCount ?? 0,
-          isFavourite: !!d?.isFavourite,
-        }));
+        const users = (usersResponse?.data || []).map((d: TUser) => {
+          const isAiBot = Boolean(d?.isAiBot || d?.role === "ai_bot");
+          return {
+            ...d,
+            id: String(d.id),
+            img: d?.img || "",
+            name: isAiBot ? d?.name || "Chatty AI" : toStartCaseStr(d?.name),
+            isAiBot,
+            isOnline: isAiBot ? true : d?.isOnline,
+            unreadCount: d?.unreadCount ?? 0,
+            isFavourite: !!d?.isFavourite,
+          };
+        });
         const groups = (groupsResponse?.success ? groupsResponse.data : []).map(
           (group: TUser) => ({
             ...group,

@@ -10,6 +10,7 @@ import { FriendshipStatus } from '../../../constant';
 import transporter from '../../../utils/nodemailer';
 import config from '../../config';
 import { uploadBufferToCloudinary } from '../../../utils/fileUploder';
+import { AI_BOT_ROLE, AiAssistantServices } from '../ai/ai.assistant.service';
 
 const parseUserId = (value: unknown): number | null => {
   if (value === undefined || value === null || value === '') {
@@ -137,6 +138,13 @@ export const assertDirectChatAllowed = async (
       httpStatus.BAD_REQUEST,
       'You cannot message yourself directly',
     );
+  }
+
+  if (
+    (await AiAssistantServices.isAiBotUserId(currentUserId)) ||
+    (await AiAssistantServices.isAiBotUserId(targetUserId))
+  ) {
+    return;
   }
 
   const friendshipRows = await getAcceptedFriendshipRows(currentUserId, targetUserId);
@@ -274,6 +282,19 @@ const sendMessageIntoDB = async (payload: TMessages, currentUser?: any) => {
 
   const newMessage = insertResult.rows[0];
   emitDirectMessageEvent('newMessage', newMessage, receiverId);
+
+  if (await AiAssistantServices.isAiBotUserId(receiverId)) {
+    const triggerId = Number(newMessage.id);
+    const triggerReplyId = payload.replyId ? Number(payload.replyId) : null;
+    setImmediate(() => {
+      void AiAssistantServices.handleDirectAiMessage({
+        userId: sender_id,
+        triggerMessageId: triggerId,
+        promptText: text,
+        replyId: triggerReplyId,
+      });
+    });
+  }
 
   const messagesQuery = `
     SELECT *
@@ -418,7 +439,50 @@ const getUsersForSidebar = async (payload: any, currentUser?: any) => {
 
   const result = await pool.query(query, [loggedInUserId, FriendshipStatus.ACCEPTED]);
 
-  return result.rows.map((row) => ({
+  const botUser = await AiAssistantServices.ensureAiBotUser();
+  const botMetaResult = await pool.query(
+    `
+      SELECT
+        COALESCE(cp.is_favourite, false) AS is_favourite,
+        COALESCE(cp.is_archived, false) AS is_archived,
+        COALESCE(cp.is_pinned, false) AS is_pinned,
+        COALESCE(cp.is_muted, false) AS is_muted,
+        COALESCE(cp.translation_enabled, false) AS translation_enabled,
+        COALESCE(cp.translation_target_lang, 'auto') AS translation_target_lang,
+        (
+          SELECT COUNT(*)::int
+          FROM messages um
+          WHERE um.sender_id = $2
+            AND um.receiver_id = $1
+            AND um.seen = false
+            AND (um.expires_at IS NULL OR um.expires_at > NOW())
+        ) AS unread_count,
+        m.id AS message_id,
+        m.sender_id,
+        m.receiver_id,
+        m.text,
+        m.created_at AS message_created_at
+      FROM users u
+      LEFT JOIN conversation_preferences cp
+        ON cp.user_id = $1 AND cp.peer_id = u.id
+      LEFT JOIN LATERAL (
+        SELECT *
+        FROM messages m
+        WHERE (
+          (m.sender_id = $1 AND m.receiver_id = u.id)
+          OR (m.sender_id = u.id AND m.receiver_id = $1)
+        )
+        AND (m.expires_at IS NULL OR m.expires_at > NOW())
+        ORDER BY m.created_at DESC
+        LIMIT 1
+      ) m ON TRUE
+      WHERE u.id = $2
+      LIMIT 1
+    `,
+    [loggedInUserId, botUser.id],
+  );
+
+  const friendItems = result.rows.map((row) => ({
     id: row.id,
     name: row.name,
     email: row.email,
@@ -432,6 +496,7 @@ const getUsersForSidebar = async (payload: any, currentUser?: any) => {
     website: row.website,
     role: row.role,
     status: row.status,
+    isAiBot: row.role === AI_BOT_ROLE,
     isAccountVerified: row.is_account_verified,
     isGoogleLogin: row.is_google_login,
     created_at: row.created_at,
@@ -453,6 +518,50 @@ const getUsersForSidebar = async (payload: any, currentUser?: any) => {
         }
       : {},
   }));
+
+  const hasBotAlready = friendItems.some((item) => Number(item.id) === Number(botUser.id));
+  if (!hasBotAlready && botUser.id !== loggedInUserId) {
+    const botMeta = botMetaResult.rows[0] || {};
+    friendItems.unshift({
+      id: botUser.id,
+      name: botUser.name,
+      email: botUser.email,
+      img: botUser.img || '',
+      bio: botUser.bio || '',
+      username: botUser.username || 'ai',
+      phone: '',
+      country: '',
+      about: botUser.bio || '',
+      date_of_birth: '',
+      website: '',
+      role: botUser.role,
+      status: botUser.status,
+      isAiBot: true,
+      isOnline: true,
+      isAccountVerified: true,
+      isGoogleLogin: false,
+      created_at: botUser.created_at,
+      updatedAt: botUser.updated_at,
+      isFavourite: Boolean(botMeta.is_favourite),
+      isArchived: Boolean(botMeta.is_archived),
+      isPinned: Boolean(botMeta.is_pinned),
+      isMuted: Boolean(botMeta.is_muted),
+      translationEnabled: Boolean(botMeta.translation_enabled),
+      translationTargetLang: botMeta.translation_target_lang || 'auto',
+      unreadCount: botMeta.unread_count || 0,
+      lastMessage: botMeta.message_id
+        ? {
+            id: botMeta.message_id,
+            sender_id: botMeta.sender_id,
+            receiverId: botMeta.receiver_id,
+            text: botMeta.text,
+            created_at: botMeta.message_created_at,
+          }
+        : {},
+    } as any);
+  }
+
+  return friendItems;
 };
 
 const addEmoji = async (payload: any, currentUser?: any) => {
@@ -652,6 +761,19 @@ const replyMessage = async (payload: TMessages, currentUser?: any) => {
   } = await pool.query(insertQuery, [sender_id, receiverId, payload.text || '', '', replyId]);
 
   emitDirectMessageEvent('newMessage', newMessage, receiverId);
+
+  if (await AiAssistantServices.isAiBotUserId(receiverId)) {
+    const triggerId = Number(newMessage.id);
+    const triggerReplyId = replyId ? Number(replyId) : null;
+    setImmediate(() => {
+      void AiAssistantServices.handleDirectAiMessage({
+        userId: sender_id,
+        triggerMessageId: triggerId,
+        promptText: payload.text || '',
+        replyId: triggerReplyId,
+      });
+    });
+  }
 
   const fetchQuery = `
     SELECT * FROM messages
@@ -1043,6 +1165,18 @@ const sendGroupMessage = async (payload: any, currentUser?: any) => {
 
   for (const member of members.rows) {
     emitToUser(String(member.user_id), 'newGroupMessage', message);
+  }
+
+  if (AiAssistantServices.hasAiMention(text)) {
+    const triggerId = Number(message.id);
+    setImmediate(() => {
+      void AiAssistantServices.handleGroupAiMention({
+        groupId,
+        senderId: currentUserId,
+        triggerMessageId: triggerId,
+        promptText: text,
+      });
+    });
   }
 
   return message;

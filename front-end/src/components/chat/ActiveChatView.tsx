@@ -177,9 +177,13 @@ export const ActiveChatView: React.FC = () => {
     return (allUsers || []).find((u: TUser) => String(u.id) === String(receiverId));
   }, [allUsers, receiverId]);
 
-  const isOnline = activeChat?.isOnline || activeUsers.includes(String(activeChat?.id));
+  const isAiBotChat = Boolean(activeChat?.isAiBot || activeChat?.role === "ai_bot");
+  const isOnline = isAiBotChat || activeChat?.isOnline || activeUsers.includes(String(activeChat?.id));
   const myId = loginUser?.id || "my-user";
-  const isBlocked = !activeChat?.isGroup && Boolean(activeChat?.is_blocked || activeChat?.isBlocked);
+  const isBlocked = !activeChat?.isGroup && !isAiBotChat && Boolean(activeChat?.is_blocked || activeChat?.isBlocked);
+  const showGroupAiHint = Boolean(
+    activeChat?.isGroup && /(?:^|\s)@a(?:i)?$/i.test(inputMessage || ""),
+  );
   const prefKey = getConversationPrefKey(receiverId, Boolean(activeChat?.isGroup));
   const unreadCatchupIds = unreadCatchupIdsByConv[prefKey] || [];
   const latestMessageId = useMemo(() => {
@@ -675,7 +679,7 @@ export const ActiveChatView: React.FC = () => {
             }}
           >
             <Avatar
-              src={activeChat?.avatar || activeChat?.img}
+              src={isAiBotChat ? undefined : activeChat?.avatar || activeChat?.img}
               alt={activeChat?.name}
               onClick={() => dispatch(SET_CONTACT_DETAIL_MODAL({ open: true, contact: activeChat }))}
               role="button"
@@ -691,19 +695,41 @@ export const ActiveChatView: React.FC = () => {
                 height: 42,
                 fontSize: "0.9rem",
                 fontWeight: 700,
-                backgroundColor: alpha(PURPLE_PRIMARY, 0.15),
-                color: PURPLE_PRIMARY,
+                background: isAiBotChat
+                  ? `linear-gradient(135deg, ${PURPLE_PRIMARY} 0%, #6366F1 100%)`
+                  : undefined,
+                backgroundColor: isAiBotChat ? undefined : alpha(PURPLE_PRIMARY, 0.15),
+                color: isAiBotChat ? "#FFFFFF" : PURPLE_PRIMARY,
                 cursor: "pointer",
               }}
             >
-              {activeChat?.name?.[0]?.toUpperCase()}
+              {isAiBotChat ? (
+                <AutoAwesomeRoundedIcon sx={{ fontSize: 21 }} />
+              ) : (
+                activeChat?.name?.[0]?.toUpperCase()
+              )}
             </Avatar>
           </Badge>
 
           <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap variant="subtitle1" sx={{ fontWeight: 700, fontSize: "0.95rem", lineHeight: 1.2 }}>
-              {activeChat.name}
-            </Typography>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+              <Typography noWrap variant="subtitle1" sx={{ fontWeight: 700, fontSize: "0.95rem", lineHeight: 1.2 }}>
+                {activeChat.name}
+              </Typography>
+              {isAiBotChat && (
+                <Chip
+                  label="AI"
+                  size="small"
+                  sx={{
+                    height: 18,
+                    fontSize: "0.62rem",
+                    fontWeight: 700,
+                    backgroundColor: alpha(PURPLE_PRIMARY, 0.14),
+                    color: PURPLE_PRIMARY,
+                  }}
+                />
+              )}
+            </Stack>
 
             <Typography
               variant="caption"
@@ -715,7 +741,7 @@ export const ActiveChatView: React.FC = () => {
                 gap: 0.5,
               }}
             >
-              {isOnline ? "Online" : "Offline"}
+              {isAiBotChat ? "Online · Gemini AI Assistant" : isOnline ? "Online" : "Offline"}
               {disappearingMessages !== "off" && (
                 <>
                   <AccessTimeRoundedIcon sx={{ fontSize: 13, color: theme.palette.text.secondary, ml: 0.5 }} />
@@ -899,7 +925,7 @@ export const ActiveChatView: React.FC = () => {
             </IconButton>
           </Tooltip>
 
-          {CALL_ENABLED && !activeChat?.isGroup && (
+          {CALL_ENABLED && !activeChat?.isGroup && !isAiBotChat && (
             <>
               <Tooltip title={isBlocked ? "Unblock to call" : "Audio Call"} arrow>
                 <IconButton
@@ -1158,21 +1184,60 @@ export const ActiveChatView: React.FC = () => {
                 width: 72,
                 height: 72,
                 borderRadius: "50%",
-                backgroundColor: theme.palette.mode === "dark" ? "rgba(255,255,255,0.05)" : "#F3F4F6",
+                background: isAiBotChat
+                  ? `linear-gradient(135deg, ${PURPLE_PRIMARY} 0%, #6366F1 100%)`
+                  : undefined,
+                backgroundColor: isAiBotChat
+                  ? undefined
+                  : theme.palette.mode === "dark"
+                  ? "rgba(255,255,255,0.05)"
+                  : "#F3F4F6",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 mb: 2,
               }}
             >
-              <ChatBubbleOutlineRoundedIcon sx={{ fontSize: 32, color: theme.palette.text.secondary }} />
+              {isAiBotChat ? (
+                <AutoAwesomeRoundedIcon sx={{ fontSize: 32, color: "#FFFFFF" }} />
+              ) : (
+                <ChatBubbleOutlineRoundedIcon sx={{ fontSize: 32, color: theme.palette.text.secondary }} />
+              )}
             </Box>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5 }}>
-              No messages yet
+              {isAiBotChat ? "Ask Chatty AI anything" : "No messages yet"}
             </Typography>
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, maxWidth: 280 }}>
-              Send a message to start the conversation with {activeChat.name}.
+            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, maxWidth: 320 }}>
+              {isAiBotChat
+                ? "Ask questions, brainstorm ideas, or draft messages with Gemini AI."
+                : `Send a message to start the conversation with ${activeChat.name}.`}
             </Typography>
+            {isAiBotChat && (
+              <Stack
+                direction="row"
+                sx={{ mt: 2, flexWrap: "wrap", gap: 0.75, justifyContent: "center" }}
+              >
+                {[
+                  "Draft a polite follow-up message",
+                  "Summarize key points concisely",
+                  "Help me reply professionally",
+                ].map((starter) => (
+                  <Chip
+                    key={starter}
+                    label={starter}
+                    size="small"
+                    clickable
+                    onClick={() => handleInputChange(starter)}
+                    sx={{
+                      fontSize: "0.75rem",
+                      backgroundColor: alpha(PURPLE_PRIMARY, 0.1),
+                      color: PURPLE_PRIMARY,
+                      fontWeight: 600,
+                    }}
+                  />
+                ))}
+              </Stack>
+            )}
           </Box>
         ) : (
           <Message />
@@ -1274,6 +1339,26 @@ export const ActiveChatView: React.FC = () => {
             />
           </Box>
         </Popover>
+
+        {showGroupAiHint && !isBlocked && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, px: 1.25, py: 0.55, borderRadius: 2, backgroundColor: alpha(PURPLE_PRIMARY, 0.08), color: theme.palette.text.secondary }}>
+            <AutoAwesomeRoundedIcon sx={{ fontSize: 16, color: PURPLE_PRIMARY }} />
+            <Typography variant="caption" sx={{ flex: 1 }} noWrap>
+              Ask @ai (Chatty AI) to answer or draft using this group&apos;s thread context
+            </Typography>
+            <Button
+              size="small"
+              onClick={() => {
+                const completed = (inputMessage || "").replace(/@a(?:i)?$/i, "@ai ");
+                handleInputChange(completed);
+                smart.inputRef.current?.focus();
+              }}
+              sx={{ minWidth: 0, px: 0.75, fontSize: "0.7rem", color: PURPLE_PRIMARY }}
+            >
+              Use @ai
+            </Button>
+          </Box>
+        )}
 
         {draftOriginalBeforeTranslate !== null && !isBlocked && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, px: 1.25, py: 0.5, borderRadius: 2, backgroundColor: alpha(PURPLE_PRIMARY, 0.08), color: theme.palette.text.secondary }}>
@@ -1395,7 +1480,15 @@ export const ActiveChatView: React.FC = () => {
             fullWidth
             disabled={isBlocked}
             inputRef={smart.inputRef}
-            placeholder={isBlocked ? "Unblock contact to send message" : "Type Your Message"}
+            placeholder={
+              isBlocked
+                ? "Unblock contact to send message"
+                : activeChat?.isGroup
+                ? "Type Your Message (mention @ai to ask AI)"
+                : isAiBotChat
+                ? "Ask Chatty AI anything or request a message draft..."
+                : "Type Your Message"
+            }
             value={inputMessage}
             onChange={(e) => {
               setDraftOriginalBeforeTranslate(null);

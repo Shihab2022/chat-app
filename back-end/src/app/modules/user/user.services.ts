@@ -950,6 +950,7 @@ const getAllRegisteredUsers = async (payload: Partial<TUser>) => {
         u.updated_at
       FROM users u
       WHERE u.id != $1
+        AND COALESCE(u.role, '') != 'ai_bot'
       ORDER BY u.name ASC
     `,
     [currentUserId],
