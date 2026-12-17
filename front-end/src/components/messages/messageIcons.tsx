@@ -42,6 +42,9 @@ const MessageIcons = ({ mess, myId }: MessageIconsProps) => {
     activeTranslationByMessage = {},
   } = useSelector((state: RootState) => state?.message);
   const { allUsers = [] } = useSelector((state: RootState) => state?.auth);
+  const { defaultTranslationLang = "auto" } = useSelector(
+    (state: RootState) => state?.settings || {},
+  );
 
   const [iconAnchorEl, setIconAnchorEl] = useState<null | HTMLElement>(null);
   const [moreAnchorEl, setMoreActionAnchorEl] = useState<null | HTMLElement>(
@@ -65,6 +68,7 @@ const MessageIcons = ({ mess, myId }: MessageIconsProps) => {
       conversationTranslationPrefs,
       translationsByMessage,
       activeTranslationByMessage,
+      defaultTranslationLang,
     });
   };
 

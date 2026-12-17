@@ -34,17 +34,26 @@ export const SUPPORTED_LANGUAGES: Record<string, string> = {
   zh: 'Chinese (Simplified)',
   pt: 'Portuguese',
   ru: 'Russian',
+  it: 'Italian',
+  tr: 'Turkish',
+  ur: 'Urdu',
+  id: 'Indonesian',
+  vi: 'Vietnamese',
+  th: 'Thai',
+  nl: 'Dutch',
+  pl: 'Polish',
 };
 
 const normalizeTargetLang = (raw?: string): string => {
   const code = String(raw || 'auto').trim().toLowerCase();
-  if (!SUPPORTED_LANGUAGES[code]) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      `Unsupported target language: ${raw}`,
-    );
+  if (SUPPORTED_LANGUAGES[code]) return code;
+  if (/^[a-z][a-z0-9-]{1,19}$/.test(code)) {
+    return code;
   }
-  return code;
+  throw new AppError(
+    httpStatus.BAD_REQUEST,
+    `Unsupported target language: ${raw}`,
+  );
 };
 
 const resolveConcreteTargetLang = (text: string, requestedLang: string): string => {

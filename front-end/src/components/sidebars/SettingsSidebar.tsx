@@ -30,14 +30,19 @@ import {
 } from "../../redux/features/settings/settingsSlice";
 import { PURPLE_PRIMARY } from "../../theme";
 import AppearanceSidebar from "./AppearanceSidebar";
+import LanguageSidebar from "./LanguageSidebar";
+import { getLanguageLabel } from "../../utils/translation";
 
 export const SettingsSidebar: React.FC = () => {
   const theme = useTheme();
   const dispatch = useDispatch();
 
-  const { settingsSection, theme: currentTheme, profileUserData } = useSelector(
-    (state: RootState) => state.settings
-  );
+  const {
+    settingsSection,
+    theme: currentTheme,
+    profileUserData,
+    defaultTranslationLang,
+  } = useSelector((state: RootState) => state.settings);
   const { loginUser } = useSelector((state: RootState) => state.auth);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -49,6 +54,10 @@ export const SettingsSidebar: React.FC = () => {
   // If in Appearance subview, render AppearanceSidebar
   if (settingsSection === "appearance") {
     return <AppearanceSidebar onBack={() => dispatch(SET_SETTINGS_SECTION("main"))} />;
+  }
+
+  if (settingsSection === "language") {
+    return <LanguageSidebar onBack={() => dispatch(SET_SETTINGS_SECTION("main"))} />;
   }
 
   const accountItems = [
@@ -111,10 +120,10 @@ export const SettingsSidebar: React.FC = () => {
     {
       id: "language",
       title: "Language",
-      subtitle: "App language and region",
-      value: "English",
+      subtitle: "Default message & translation language",
+      value: getLanguageLabel(defaultTranslationLang || "auto"),
       icon: LanguageRoundedIcon,
-      onClick: () => {},
+      onClick: () => dispatch(SET_SETTINGS_SECTION("language")),
     },
   ];
 

@@ -60,6 +60,7 @@ import {
 } from "../../redux/features/chat/conversationSlice";
 import { CLEAR_UNREAD_FOR_PEER, UPDATE_PEER_LAST_MESSAGE, SET_ALL_USERS } from "../../redux/features/auth/authSlice";
 import {
+  SET_AUTO_TRANSLATE_ALL_CHATS,
   SET_DISAPPEARING_MODAL_OPEN,
   SET_CONTACT_DETAIL_MODAL,
 } from "../../redux/features/settings/settingsSlice";
@@ -143,9 +144,12 @@ export const ActiveChatView: React.FC = () => {
   const { allUsers = [], activeUsers = [], loginUser } = useSelector(
     (state: RootState) => state.auth
   );
-  const { wallpaperStyle, disappearingMessages } = useSelector(
-    (state: RootState) => state.settings
-  );
+  const {
+    wallpaperStyle,
+    disappearingMessages,
+    defaultTranslationLang = "auto",
+    autoTranslateAllChats = false,
+  } = useSelector((state: RootState) => state.settings);
   const { startAudioCall, startVideoCall } = useCall();
 
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
@@ -193,9 +197,16 @@ export const ActiveChatView: React.FC = () => {
     const last = allLoaded[allLoaded.length - 1];
     return last?.id ? String(last.id) : undefined;
   }, [messages]);
-  const translationPref = conversationTranslationPrefs[prefKey] ?? {
+  const convPref = conversationTranslationPrefs[prefKey] ?? {
     translationEnabled: Boolean(activeChat?.translationEnabled),
     targetLang: activeChat?.translationTargetLang || "auto",
+  };
+  const translationPref = {
+    translationEnabled: convPref.translationEnabled || autoTranslateAllChats,
+    targetLang:
+      convPref.targetLang && convPref.targetLang !== "auto"
+        ? convPref.targetLang
+        : defaultTranslationLang || "auto",
   };
 
   const activeChatExists = Boolean(activeChat);
@@ -253,6 +264,9 @@ export const ActiveChatView: React.FC = () => {
     nextTargetLang: string,
   ) => {
     if (!receiverId || !activeChat) return;
+    if (!nextEnabled && autoTranslateAllChats) {
+      dispatch(SET_AUTO_TRANSLATE_ALL_CHATS(false));
+    }
     const currentPrefKey = getConversationPrefKey(receiverId, Boolean(activeChat.isGroup));
     const prevPref = translationPref;
 
@@ -904,7 +918,7 @@ export const ActiveChatView: React.FC = () => {
                   disabled={isSavingTranslationPref}
                   onChange={(e) =>
                     void handleSaveTranslationPreference(
-                      translationPref.translationEnabled,
+                      true,
                       String(e.target.value),
                     )
                   }
@@ -918,7 +932,7 @@ export const ActiveChatView: React.FC = () => {
               </FormControl>
 
               <Typography variant="caption" sx={{ color: theme.palette.text.secondary, lineHeight: 1.35 }}>
-                Auto mode detects Bangla text and translates English ↔ Bangla. You can also translate any message bubble or composer draft on demand.
+                Auto mode defaults to English ↔ Bangla. Select any language above to automatically show messages in that language, or translate individual bubbles and drafts on demand.
               </Typography>
             </Stack>
           </Popover>

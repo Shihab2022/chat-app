@@ -50,18 +50,18 @@ const AI_FEATURES: AiFeatureItem[] = [
   {
     id: "translation",
     title: "Real-Time Message Translation",
-    tag: "English ↔ Bangla + 11 Languages",
-    whereToFind: "Chat Header, Message Bubbles & Composer",
+    tag: "EN ↔ BN Default · 20+ Languages",
+    whereToFind: "Settings, Chat Header, Bubbles & Composer",
     shortDesc:
-      "Automatically translate incoming messages per conversation or translate any single message or draft with one click.",
+      "Defaults to smart English ↔ Bangla, or switch to any language globally or per chat so every message displays in your chosen language.",
     detailDesc:
-      "Break language barriers in 1:1 and group chats. Smart Bangla detection automatically switches between English and Bangla in Auto mode, while per-conversation settings and cached translations keep every chat fast.",
+      "Break language barriers in 1:1 and group chats. Auto mode handles English ↔ Bangla out of the box, and selecting any language—such as Spanish, French, Hindi, Arabic, or Japanese—automatically displays thread messages in that language.",
     accentColor: "#00E5FF",
     icon: <TranslateRoundedIcon sx={{ fontSize: 22 }} />,
     highlights: [
-      "Enable Auto-Translate per conversation and save your preferred language in PostgreSQL.",
-      "Translate any incoming or outgoing message bubble inline with instant show/hide toggle.",
-      "Translate your outgoing draft inside the composer before sending, with 1-click Undo.",
+      "English ↔ Bangla is the smart default, with 20+ languages selectable globally or per chat.",
+      "Selecting a language automatically translates conversation messages into that language.",
+      "Translate any message bubble or outgoing composer draft on demand with 1-click Undo.",
     ],
   },
   {
@@ -144,7 +144,7 @@ export const AIFeaturesShowcase: React.FC = () => {
   const navigate = useNavigate();
 
   const [selectedId, setSelectedId] = useState<AiFeatureId>("translation");
-  const [translationDir, setTranslationDir] = useState<"bn_en" | "en_bn">("bn_en");
+  const [translationDir, setTranslationDir] = useState<"bn_en" | "en_bn" | "en_es">("bn_en");
   const [assistantMode, setAssistantMode] = useState<"group" | "direct">("group");
   const [rewriteTone, setRewriteTone] = useState<
     "casual" | "formal" | "shorter" | "fix_grammar"
@@ -171,7 +171,27 @@ export const AIFeaturesShowcase: React.FC = () => {
 
   const renderInteractivePreview = () => {
     if (selectedId === "translation") {
-      const isBnToEn = translationDir === "bn_en";
+      const sampleMap = {
+        bn_en: {
+          badge: "Default: Auto (EN ↔ BN)",
+          arrow: "BN → EN",
+          source: "আজকের ডিজাইন রিভিউ কি বিকাল ৫টায় শুরু হবে?",
+          target: "Will today's design review start at 5 PM?",
+        },
+        en_bn: {
+          badge: "Default: Auto (EN ↔ BN)",
+          arrow: "EN → BN",
+          source: "Hey team, let's finalize the release notes before 5 PM today!",
+          target: "হ্যালো টিম, চলুন আজ বিকাল ৫টার আগে রিলিজ নোটস চূড়ান্ত করি!",
+        },
+        en_es: {
+          badge: "Selected: Spanish (ES)",
+          arrow: "EN → ES",
+          source: "Hey team, let's finalize the release notes before 5 PM today!",
+          target: "¡Hola equipo, finalicemos las notas de la versión antes de las 5 PM hoy!",
+        },
+      }[translationDir];
+
       return (
         <Stack spacing={1.5}>
           <Stack
@@ -186,7 +206,7 @@ export const AIFeaturesShowcase: React.FC = () => {
             <Chip
               size="small"
               icon={<TranslateRoundedIcon sx={{ fontSize: 14 }} />}
-              label="Auto-translate: ON (EN ↔ BN)"
+              label={sampleMap.badge}
               sx={{
                 fontSize: "0.7rem",
                 fontWeight: 700,
@@ -196,46 +216,36 @@ export const AIFeaturesShowcase: React.FC = () => {
               }}
             />
             <Stack direction="row" spacing={0.75}>
-              <Chip
-                label="BN → EN"
-                size="small"
-                clickable
-                onClick={() => setTranslationDir("bn_en")}
-                variant={isBnToEn ? "filled" : "outlined"}
-                sx={{
-                  fontSize: "0.68rem",
-                  fontWeight: 700,
-                  backgroundColor: isBnToEn
-                    ? alpha(activeFeature.accentColor, 0.2)
-                    : "transparent",
-                  color: isBnToEn
-                    ? isLight
-                      ? LIGHT_COLORS.secondaryDark
-                      : activeFeature.accentColor
-                    : cardTextSecondary,
-                  borderColor: subtleBorder,
-                }}
-              />
-              <Chip
-                label="EN → BN"
-                size="small"
-                clickable
-                onClick={() => setTranslationDir("en_bn")}
-                variant={!isBnToEn ? "filled" : "outlined"}
-                sx={{
-                  fontSize: "0.68rem",
-                  fontWeight: 700,
-                  backgroundColor: !isBnToEn
-                    ? alpha(activeFeature.accentColor, 0.2)
-                    : "transparent",
-                  color: !isBnToEn
-                    ? isLight
-                      ? LIGHT_COLORS.secondaryDark
-                      : activeFeature.accentColor
-                    : cardTextSecondary,
-                  borderColor: subtleBorder,
-                }}
-              />
+              {[
+                { key: "bn_en" as const, label: "BN → EN" },
+                { key: "en_bn" as const, label: "EN → BN" },
+                { key: "en_es" as const, label: "EN → ES" },
+              ].map((opt) => {
+                const active = translationDir === opt.key;
+                return (
+                  <Chip
+                    key={opt.key}
+                    label={opt.label}
+                    size="small"
+                    clickable
+                    onClick={() => setTranslationDir(opt.key)}
+                    variant={active ? "filled" : "outlined"}
+                    sx={{
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      backgroundColor: active
+                        ? alpha(activeFeature.accentColor, 0.2)
+                        : "transparent",
+                      color: active
+                        ? isLight
+                          ? LIGHT_COLORS.secondaryDark
+                          : activeFeature.accentColor
+                        : cardTextSecondary,
+                      borderColor: subtleBorder,
+                    }}
+                  />
+                );
+              })}
             </Stack>
           </Stack>
 
@@ -252,9 +262,7 @@ export const AIFeaturesShowcase: React.FC = () => {
               variant="body2"
               sx={{ color: cardTextPrimary, fontWeight: 500, mb: 1 }}
             >
-              {isBnToEn
-                ? "আজকের ডিজাইন রিভিউ কি বিকাল ৫টায় শুরু হবে?"
-                : "Hey team, let's finalize the release notes before 5 PM today!"}
+              {sampleMap.source}
             </Typography>
             <Box
               sx={{
@@ -274,12 +282,10 @@ export const AIFeaturesShowcase: React.FC = () => {
                 }}
               >
                 <TranslateRoundedIcon sx={{ fontSize: 13 }} />
-                {isBnToEn ? "BN → EN" : "EN → BN"}
+                {sampleMap.arrow}
               </Typography>
               <Typography variant="body2" sx={{ color: cardTextSecondary }}>
-                {isBnToEn
-                  ? "Will today's design review start at 5 PM?"
-                  : "হ্যালো টিম, চলুন আজ বিকাল ৫টার আগে রিলিজ নোটস চূড়ান্ত করি!"}
+                {sampleMap.target}
               </Typography>
             </Box>
           </Box>

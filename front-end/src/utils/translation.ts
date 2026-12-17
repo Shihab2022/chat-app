@@ -13,16 +13,24 @@ export const TRANSLATION_LANGUAGES = [
   { code: "auto", label: "Auto (English ↔ Bangla)", shortLabel: "Auto" },
   { code: "en", label: "English", shortLabel: "EN" },
   { code: "bn", label: "Bangla (বাংলা)", shortLabel: "BN" },
-  { code: "es", label: "Spanish", shortLabel: "ES" },
-  { code: "fr", label: "French", shortLabel: "FR" },
-  { code: "de", label: "German", shortLabel: "DE" },
-  { code: "hi", label: "Hindi", shortLabel: "HI" },
-  { code: "ar", label: "Arabic", shortLabel: "AR" },
-  { code: "ja", label: "Japanese", shortLabel: "JA" },
-  { code: "ko", label: "Korean", shortLabel: "KO" },
-  { code: "zh", label: "Chinese (Simplified)", shortLabel: "ZH" },
-  { code: "pt", label: "Portuguese", shortLabel: "PT" },
-  { code: "ru", label: "Russian", shortLabel: "RU" },
+  { code: "es", label: "Spanish (Español)", shortLabel: "ES" },
+  { code: "fr", label: "French (Français)", shortLabel: "FR" },
+  { code: "de", label: "German (Deutsch)", shortLabel: "DE" },
+  { code: "hi", label: "Hindi (हिन्दी)", shortLabel: "HI" },
+  { code: "ar", label: "Arabic (العربية)", shortLabel: "AR" },
+  { code: "ja", label: "Japanese (日本語)", shortLabel: "JA" },
+  { code: "ko", label: "Korean (한국어)", shortLabel: "KO" },
+  { code: "zh", label: "Chinese (中文)", shortLabel: "ZH" },
+  { code: "pt", label: "Portuguese (Português)", shortLabel: "PT" },
+  { code: "ru", label: "Russian (Русский)", shortLabel: "RU" },
+  { code: "it", label: "Italian (Italiano)", shortLabel: "IT" },
+  { code: "tr", label: "Turkish (Türkçe)", shortLabel: "TR" },
+  { code: "ur", label: "Urdu (اردو)", shortLabel: "UR" },
+  { code: "id", label: "Indonesian (Bahasa)", shortLabel: "ID" },
+  { code: "vi", label: "Vietnamese (Tiếng Việt)", shortLabel: "VI" },
+  { code: "th", label: "Thai (ไทย)", shortLabel: "TH" },
+  { code: "nl", label: "Dutch (Nederlands)", shortLabel: "NL" },
+  { code: "pl", label: "Polish (Polski)", shortLabel: "PL" },
 ] as const;
 
 export const getLanguageLabel = (code?: string): string => {
@@ -162,6 +170,7 @@ export const toggleOrTranslateMessage = ({
   conversationTranslationPrefs,
   translationsByMessage,
   activeTranslationByMessage,
+  defaultTranslationLang = "auto",
 }: {
   dispatch: Dispatch;
   messageId: string;
@@ -174,6 +183,7 @@ export const toggleOrTranslateMessage = ({
   >;
   translationsByMessage: Record<string, Record<string, MessageTranslation>>;
   activeTranslationByMessage: Record<string, string | null>;
+  defaultTranslationLang?: string;
 }) => {
   const trimmed = (text || "").trim();
   const id = String(messageId || "");
@@ -186,10 +196,12 @@ export const toggleOrTranslateMessage = ({
     receiverId,
     Boolean(activeChat?.isGroup),
   );
-  const preferredTargetLang =
+  const convLang =
     conversationTranslationPrefs[prefKey]?.targetLang ||
     activeChat?.translationTargetLang ||
     "auto";
+  const preferredTargetLang =
+    convLang !== "auto" ? convLang : defaultTranslationLang || "auto";
   const targetLang = resolveEffectiveTargetLang(trimmed, preferredTargetLang);
   const activeLang = activeTranslationByMessage[id];
   const cached = translationsByMessage[id]?.[targetLang];

@@ -237,8 +237,8 @@ const summarizeConversation = async (
   const requestedLang = String(payload.targetLang || 'auto').trim().toLowerCase();
   const transcriptText = transcriptLines.join('\n');
   const outputLanguageName =
-    requestedLang !== 'auto' && SUPPORTED_LANGUAGES[requestedLang]
-      ? SUPPORTED_LANGUAGES[requestedLang]
+    requestedLang !== 'auto'
+      ? SUPPORTED_LANGUAGES[requestedLang] || requestedLang
       : hasBangla(transcriptText)
       ? 'English (or Bangla if clearly more natural, keeping Bangla names/terms clear)'
       : 'English';

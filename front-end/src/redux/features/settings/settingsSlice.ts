@@ -31,6 +31,8 @@ export interface SettingsState {
   wallpaperStyle: Record<string, any>;
   previewWallpaperId: string | null;
   disappearingMessages: DisappearingOption;
+  defaultTranslationLang: string;
+  autoTranslateAllChats: boolean;
   isWallpaperPanelOpen: boolean;
   activeNavTab: NavTab;
   settingsSection: SettingsSection;
@@ -74,6 +76,8 @@ const initialFontSize = loadStored<FontSizeOption>("chat_font_size", "default");
 const initialCompactList = loadStored<boolean>("chat_compact_list", false);
 const initialWallpaperId = loadStored<string>("chat_wallpaper_id", "default");
 const initialDisappearing = loadStored<DisappearingOption>("chat_disappearing", "7d");
+const initialDefaultTranslationLang = loadStored<string>("chat_default_translation_lang", "auto");
+const initialAutoTranslateAllChats = loadStored<boolean>("chat_auto_translate_all", false);
 
 const getWallpaperStyleById = (id: string, theme: ThemeMode) => {
   if (!id || id === "default") {
@@ -92,6 +96,8 @@ const initialState: SettingsState = {
   wallpaperStyle: getWallpaperStyleById(initialWallpaperId, initialTheme),
   previewWallpaperId: null,
   disappearingMessages: initialDisappearing,
+  defaultTranslationLang: initialDefaultTranslationLang,
+  autoTranslateAllChats: initialAutoTranslateAllChats,
   isWallpaperPanelOpen: false,
   activeNavTab: "chats",
   settingsSection: "main",
@@ -164,6 +170,20 @@ const settingsSlice = createSlice({
       state.disappearingMessages = action.payload;
       localStorage.setItem("chat_disappearing", JSON.stringify(action.payload));
     },
+    SET_DEFAULT_TRANSLATION_LANG: (state, action: PayloadAction<string>) => {
+      state.defaultTranslationLang = action.payload || "auto";
+      localStorage.setItem(
+        "chat_default_translation_lang",
+        JSON.stringify(state.defaultTranslationLang)
+      );
+    },
+    SET_AUTO_TRANSLATE_ALL_CHATS: (state, action: PayloadAction<boolean>) => {
+      state.autoTranslateAllChats = Boolean(action.payload);
+      localStorage.setItem(
+        "chat_auto_translate_all",
+        JSON.stringify(state.autoTranslateAllChats)
+      );
+    },
     SET_WALLPAPER_PANEL_OPEN: (state, action: PayloadAction<boolean>) => {
       state.isWallpaperPanelOpen = action.payload;
     },
@@ -225,6 +245,8 @@ export const {
   RESET_WALLPAPER,
   SET_WALLPAPER_CATEGORY,
   SET_DISAPPEARING_MESSAGES,
+  SET_DEFAULT_TRANSLATION_LANG,
+  SET_AUTO_TRANSLATE_ALL_CHATS,
   SET_WALLPAPER_PANEL_OPEN,
   SET_ACTIVE_NAV_TAB,
   SET_SETTINGS_SECTION,

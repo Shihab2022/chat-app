@@ -73,6 +73,9 @@ export default function MoreActions({
     translationsByMessage = {},
     activeTranslationByMessage = {},
   } = useSelector((state: RootState) => state?.message);
+  const { defaultTranslationLang = "auto" } = useSelector(
+    (state: RootState) => state?.settings || {},
+  );
   const { id: myId } = loginUser;
   const dispatch = useDispatch();
   const [deleteConformationMenuOpen, setDeleteConformationMenuOpen] =
@@ -93,6 +96,7 @@ export default function MoreActions({
       conversationTranslationPrefs,
       translationsByMessage,
       activeTranslationByMessage,
+      defaultTranslationLang,
     });
   };
 

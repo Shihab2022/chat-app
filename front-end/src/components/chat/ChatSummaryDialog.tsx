@@ -11,7 +11,10 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  FormControl,
   IconButton,
+  MenuItem,
+  Select,
   Stack,
   Typography,
 } from "@mui/material";
@@ -29,7 +32,7 @@ import { SET_CONVERSATION_SUMMARY } from "../../redux/features/chat/conversation
 import { summarizeConversationAPI } from "../../services/ai";
 import { ConversationSummary } from "../../types";
 import { PURPLE_PRIMARY } from "../../theme";
-import { getConversationPrefKey } from "../../utils/translation";
+import { TRANSLATION_LANGUAGES, getConversationPrefKey } from "../../utils/translation";
 import { showToast } from "../../utils/toast";
 import { FAILED, SUCCESS } from "../../constants/common";
 
@@ -72,29 +75,28 @@ export const ChatSummaryDialog: React.FC<ChatSummaryDialogProps> = ({
   const dispatch = useDispatch();
   const { summariesByConv = {}, conversationTranslationPrefs = {} } =
     useSelector((state: RootState) => state.message);
+  const { defaultTranslationLang = "auto" } = useSelector(
+    (state: RootState) => state.settings || {},
+  );
 
   const prefKey = getConversationPrefKey(conversationId, isGroup);
   const convTargetLang =
     conversationTranslationPrefs[prefKey]?.targetLang || "auto";
+  const initialLang =
+    convTargetLang !== "auto" ? convTargetLang : defaultTranslationLang || "auto";
 
   const [scope, setScope] = useState<SummaryScopeOption>(
     unreadMessageIds.length > 0 ? "unread" : "recent50",
   );
-  const [outputLang, setOutputLang] = useState<string>(
-    convTargetLang === "bn" || convTargetLang === "en" ? convTargetLang : "auto",
-  );
+  const [outputLang, setOutputLang] = useState<string>(initialLang);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setScope(unreadMessageIds.length > 0 ? "unread" : "recent50");
-    setOutputLang(
-      convTargetLang === "bn" || convTargetLang === "en"
-        ? convTargetLang
-        : "auto",
-    );
-  }, [open, conversationId, unreadMessageIds.length, convTargetLang]);
+    setOutputLang(initialLang);
+  }, [open, conversationId, unreadMessageIds.length, initialLang]);
 
   const cacheKey = useMemo(
     () =>
@@ -298,31 +300,20 @@ export const ChatSummaryDialog: React.FC<ChatSummaryDialogProps> = ({
             />
           </Stack>
 
-          <Stack direction="row" spacing={0.5}>
-            {[
-              { code: "auto", label: "Auto" },
-              { code: "en", label: "EN" },
-              { code: "bn", label: "BN" },
-            ].map((lang) => (
-              <Chip
-                key={lang.code}
-                label={lang.label}
-                size="small"
-                clickable
-                variant={outputLang === lang.code ? "filled" : "outlined"}
-                onClick={() => setOutputLang(lang.code)}
-                sx={
-                  outputLang === lang.code
-                    ? {
-                        backgroundColor: alpha(PURPLE_PRIMARY, 0.16),
-                        color: PURPLE_PRIMARY,
-                        fontWeight: 700,
-                      }
-                    : undefined
-                }
-              />
-            ))}
-          </Stack>
+          <FormControl size="small" sx={{ minWidth: 165 }}>
+            <Select
+              value={outputLang}
+              onChange={(e) => setOutputLang(String(e.target.value))}
+              aria-label="Summary language"
+              sx={{ height: 30, fontSize: "0.78rem" }}
+            >
+              {TRANSLATION_LANGUAGES.map((lang) => (
+                <MenuItem key={lang.code} value={lang.code} sx={{ fontSize: "0.8rem" }}>
+                  {lang.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
         </Stack>
 
         {isLoading ? (

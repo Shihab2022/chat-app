@@ -118,6 +118,8 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
     activeTranslationByMessage = {},
     conversationTranslationPrefs = {},
   } = useSelector((state: RootState) => state?.message);
+  const { defaultTranslationLang = "auto", autoTranslateAllChats = false } =
+    useSelector((state: RootState) => state?.settings || {});
   const myId = String(loginUser?.id || "");
   const isOwn = String(sender_id) === myId;
   const time = formatTimes(created_at);
@@ -135,6 +137,15 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
     translationEnabled: Boolean(activeChat?.translationEnabled),
     targetLang: activeChat?.translationTargetLang || "auto",
   };
+  const effectivePreferredLang =
+    convPref.targetLang && convPref.targetLang !== "auto"
+      ? convPref.targetLang
+      : defaultTranslationLang || "auto";
+  const effectiveTranslationEnabled =
+    convPref.translationEnabled || autoTranslateAllChats;
+  const shouldAutoTranslateMessage =
+    effectiveTranslationEnabled &&
+    (!isOwn || effectivePreferredLang !== "auto");
   const sharedUrl = !image && !file ? getFirstUrl(text) : undefined;
   const linkDetails = sharedUrl ? getLinkDetails(sharedUrl) : undefined;
   const isTranslatableText = Boolean(
@@ -142,7 +153,7 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
   );
   const effectiveTargetLang = resolveEffectiveTargetLang(
     text || "",
-    convPref.targetLang,
+    effectivePreferredLang,
   );
   const messageTranslations = translationsByMessage[msgId];
   const existingTargetTranslation = messageTranslations?.[effectiveTargetLang];
@@ -166,9 +177,9 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
     ? allUsers.find((user: TUser) => String(user.id) === String(repliedMessage.sender_id))
     : undefined;
 
-  // Automatic real-time translation when enabled for the active conversation
+  // Automatic real-time translation when enabled for the active conversation or globally
   useEffect(() => {
-    if (!convPref.translationEnabled || isOwn || !isTranslatableText || !text) {
+    if (!shouldAutoTranslateMessage || !isTranslatableText || !text) {
       return;
     }
 
@@ -188,12 +199,11 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
       dispatch,
       messageId: msgId,
       text,
-      preferredTargetLang: convPref.targetLang,
+      preferredTargetLang: effectivePreferredLang,
     });
   }, [
-    convPref.translationEnabled,
-    convPref.targetLang,
-    isOwn,
+    shouldAutoTranslateMessage,
+    effectivePreferredLang,
     isTranslatableText,
     text,
     effectiveTargetLang,
@@ -685,7 +695,7 @@ export const ShowingMessage = ({ mess, messageEndRef }: ShowingMessageProps) => 
                             dispatch,
                             messageId: msgId,
                             text: text || "",
-                            preferredTargetLang: convPref.targetLang,
+                            preferredTargetLang: effectivePreferredLang,
                           })
                         }
                         sx={{
